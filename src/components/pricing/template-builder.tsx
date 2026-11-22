@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { createClient } from "@/lib/supabase";
-import { defaultClauses, defaultVariableValues, flattenClauses, type Clause, type ContractState } from "@/lib/contract-clauses";
+import { airbnbClauses, defaultClauses, defaultVariableValues, flattenClauses, type Clause, type ContractState } from "@/lib/contract-clauses";
 import { VariableFields } from "@/components/pricing/variable-fields";
 import type { ContractTemplate } from "@/types/pricing";
 
@@ -59,12 +59,13 @@ export function TemplateBuilder({ savedTemplates, userId }: Props) {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function loadStarter(forState: ContractState) {
+  function loadStarter(forState: ContractState, airbnb = false) {
     setState(forState);
-    setClauses(defaultClauses(forState));
+    setClauses(airbnb ? airbnbClauses(forState) : defaultClauses(forState));
     setVariables(defaultVariableValues());
     if (!name.trim()) {
-      setName(forState === "OR" ? "Oregon Starter" : forState === "WA" ? "Washington Starter" : "General Starter");
+      const place = forState === "OR" ? "Oregon" : forState === "WA" ? "Washington" : "General";
+      setName(airbnb ? `Airbnb Services (${place})` : `${place} Starter`);
     }
   }
 
@@ -214,6 +215,16 @@ export function TemplateBuilder({ savedTemplates, userId }: Props) {
               >
                 Use Washington starter
               </button>
+              <button
+                onClick={() => loadStarter(state, true)}
+                className="px-6 py-2.5 text-xs uppercase tracking-widest border transition-opacity hover:opacity-80"
+                style={{ borderColor: "var(--clay)", color: "var(--clay)", fontFamily: "var(--font-body)", letterSpacing: "0.15em" }}
+              >
+                Use Airbnb Services starter
+              </button>
+              <p className="w-full text-xs opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
+                The Airbnb starter is for sessions booked through Airbnb Services: Airbnb handles payment, cancellations and refunds, so it has no deposit or late-fee terms. It uses the state selected above for governing law.
+              </p>
             </div>
           )}
 
@@ -263,7 +274,7 @@ export function TemplateBuilder({ savedTemplates, userId }: Props) {
               <p className="text-xs opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
                 These fill in wherever a clause references them. Session-specific numbers (price, deposit, delivery details) are filled in per contract instead.
               </p>
-              <VariableFields values={variables} onChange={updateVariable} />
+              <VariableFields values={variables} onChange={updateVariable} clauses={clauses} />
             </div>
           )}
 

@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { createClient } from "@/lib/supabase";
 import { fmt } from "@/lib/pricing";
-import { defaultClauses, defaultVariableValues, flattenClauses, type Clause } from "@/lib/contract-clauses";
+import { airbnbClauses, defaultClauses, defaultVariableValues, flattenClauses, type Clause } from "@/lib/contract-clauses";
 import { VariableFields } from "@/components/pricing/variable-fields";
 import { applyPaymentWording, balanceDueDateFrom, contractPayments, formatContractDate } from "@/lib/contract-payments";
 import type { Contract, ContractTemplate } from "@/types/pricing";
@@ -75,6 +75,7 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
   const [groupSize, setGroupSize] = useState(1);
   const [price, setPrice] = useState(prefill?.price ?? 0);
   const [depositAmount, setDepositAmount] = useState(0);
+  const [termsCopied, setTermsCopied] = useState(false);
   const [amountPaid, setAmountPaid] = useState(0);
   const [sessionTime, setSessionTime] = useState("");
   const [balanceDueDate, setBalanceDueDate] = useState(prefill?.session_date ? balanceDueDateFrom(prefill.session_date, 7) : "");
@@ -214,8 +215,8 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
     regenerate(template.clauses, vars);
   }
 
-  function loadStarterTerms(forState: "OR" | "WA") {
-    const clauses = defaultClauses(forState);
+  function loadStarterTerms(forState: "OR" | "WA", airbnb = false) {
+    const clauses = airbnb ? airbnbClauses(forState) : defaultClauses(forState);
     const vars = defaultVariableValues();
     setActiveClauses(clauses);
     setContractVariables(vars);
@@ -352,6 +353,18 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
 
   function copyLink(token: string) {
     navigator.clipboard.writeText(`${window.location.origin}/c/${token}`);
+  }
+
+  // For Airbnb bookings the terms are pasted into the Airbnb message thread and the
+  // guest replies "I agree" there, so the full text needs to be one click away.
+  async function copyTerms() {
+    try {
+      await navigator.clipboard.writeText(termsText);
+      setTermsCopied(true);
+      setTimeout(() => setTermsCopied(false), 2000);
+    } catch {
+      setError("Couldn't copy automatically. Select the terms text and copy it instead.");
+    }
   }
 
   const pay = contractPayments({ price, deposit_amount: depositAmount, amount_paid: amountPaid, balance_due_date: balanceDueDate });
@@ -672,14 +685,27 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
             ) : savedTemplates.length > 0 ? (
               <select
                 defaultValue=""
-                onChange={(e) => { if (e.target.value) loadTemplate(e.target.value); }}
+                onChange={(e) => {
+                  const v = e.target.value;
+                  if (v === "starter:OR" || v === "starter:WA") loadStarterTerms(v.slice(8) as "OR" | "WA");
+                  else if (v === "airbnb:OR" || v === "airbnb:WA") loadStarterTerms(v.slice(7) as "OR" | "WA", true);
+                  else if (v) loadTemplate(v);
+                }}
                 className="px-4 py-2.5 text-sm border outline-none bg-white mb-2 max-w-sm"
                 style={inputStyle}
               >
                 <option value="">Start from template…</option>
-                {savedTemplates.map((t) => (
-                  <option key={t.id} value={t.id}>{t.name}</option>
-                ))}
+                <optgroup label="Your templates">
+                  {savedTemplates.map((t) => (
+                    <option key={t.id} value={t.id}>{t.name}</option>
+                  ))}
+                </optgroup>
+                <optgroup label="Starters">
+                  <option value="starter:OR">Oregon starter</option>
+                  <option value="starter:WA">Washington starter</option>
+                  <option value="airbnb:OR">Airbnb Services starter (Oregon)</option>
+                  <option value="airbnb:WA">Airbnb Services starter (Washington)</option>
+                </optgroup>
               </select>
             ) : (
               <div className="flex gap-3 flex-wrap mb-2">
@@ -699,6 +725,14 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
                 >
                   Use Washington starter
                 </button>
+                <button
+                  type="button"
+                  onClick={() => loadStarterTerms("OR", true)}
+                  className="text-xs uppercase tracking-wider opacity-50 hover:opacity-90 transition-opacity underline"
+                  style={{ color: "var(--clay)", fontFamily: "var(--font-body)" }}
+                >
+                  Use Airbnb Services starter
+                </button>
                 <a
                   href="/studio/contracts/templates"
                   className="text-xs uppercase tracking-wider opacity-40 hover:opacity-70 transition-opacity"
@@ -714,7 +748,7 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
                 <p className="text-xs opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
                   Fill these in — they plug straight into the text below. Changing one regenerates the text, so hand-edits made after this point will be overwritten if you change a field again.
                 </p>
-                <VariableFields values={contractVariables} onChange={updateVariable} />
+                <VariableFields values={contractVariables} onChange={updateVariable} clauses={activeClauses} />
               </div>
             )}
 
@@ -725,6 +759,16 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
               className="px-4 py-3 border outline-none text-sm resize-y leading-relaxed"
               style={inputStyle}
             />
+            {termsText.trim() && (
+              <button
+                type="button"
+                onClick={copyTerms}
+                className="self-start mt-1 text-xs uppercase tracking-wider opacity-50 hover:opacity-90 transition-opacity underline"
+                style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+              >
+                {termsCopied ? "Copied" : "Copy terms (to paste into an Airbnb message)"}
+              </button>
+            )}
           </div>
 
           {error && (

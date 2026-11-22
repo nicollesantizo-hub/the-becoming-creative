@@ -173,6 +173,113 @@ export function defaultClauses(state: ContractState): Clause[] {
   ];
 }
 
+// For sessions booked through Airbnb Services. Airbnb collects payment, sets the
+// cancellation policy and processes refunds, so this set drops the retainer,
+// late-fee and fee-based cancellation clauses and routes every change, charge and
+// message through Airbnb. Based on Airbnb's Terms (§4.2 supplemental contracts,
+// §11.1 off-platform payments), Service Host Additional Terms (in-person rule,
+// releases) and the Services cancellation help pages as read 2026-11-21 — see the
+// Airbnb section of clause-library.md for sources and the open policy questions.
+export function airbnbClauses(state: ContractState): Clause[] {
+  const standard = Object.fromEntries(defaultClauses(state).map((c) => [c.id, c]));
+  return [
+    {
+      id: "airbnb-booking",
+      title: "BOOKING THROUGH AIRBNB",
+      body: `This Agreement supplements Client's booking of Photographer's service through Airbnb (the "Booking"). The price, payment and Client's cancellation rights are set by the Booking and by Airbnb's Terms of Service and policies in effect when the Booking was made. If anything in this Agreement conflicts with Airbnb's Terms or policies, Airbnb's Terms and policies control. Airbnb is not a party to this Agreement.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-payment",
+      title: "PAYMENT",
+      body: `Client pays the full price of the Booking through Airbnb at the time of booking. No retainer, deposit or late fee applies, and Photographer will not request or accept payment outside of Airbnb. Any additional charges described in this Agreement (extra session time, rush delivery, additional edited images, or travel beyond the area shown on the listing) are optional, are agreed with Client before they are provided, and are requested and paid through Airbnb.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-cancellation",
+      title: "CANCELLATIONS & REFUNDS",
+      body: `Cancellations and refunds follow the cancellation policy shown on Photographer's Airbnb listing at the time of booking, together with Airbnb's refund policies, and are processed by Airbnb. Photographer does not charge any separate cancellation fee. If Photographer must cancel, Client receives a full refund through Airbnb, and Photographer will offer to rebook on a new date if Client wishes.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-rescheduling",
+      title: "RESCHEDULING",
+      body: `Client may ask to change the session date or time by sending a change request through Airbnb. Photographer will accommodate one change at no additional cost when a suitable time is available within {{rescheduleWindowDays}} days. A change is confirmed once it is accepted in Airbnb. If no new time works for both parties, Client may cancel under the listing's cancellation policy.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-weather",
+      title: "WEATHER, SAFETY & FORCE MAJEURE",
+      body: `If weather or safety conditions prevent the session from taking place (for example, unsafe conditions, wildfire smoke, a road closure or a government order), Photographer will contact Client through Airbnb before the session to offer a new date or time at no additional cost. If no new time works, the Booking is cancelled through Airbnb and Client receives the refund Airbnb's policies provide. Weather that is unpleasant but does not prevent the session, such as light rain or overcast skies, is not a reason to cancel; Photographer will adapt the plan or location where possible. Neither party is liable for failure to perform due to causes beyond reasonable control.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-attendance",
+      title: "WHO ATTENDS & CLIENT RESPONSIBILITIES",
+      body: `The session covers the guests included in the Booking. Anyone else who would like to be photographed should be added to the Booking through Airbnb before the session. Client is responsible for arriving on time, for the conduct of everyone in Client's group, and for obtaining any permits required by the session location (some public parks, beaches and venues require a photography permit, and this is Client's responsibility unless otherwise agreed in writing). Sessions running beyond the booked time at Client's request may be extended only if Photographer is available, with the extra time requested and paid through Airbnb.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-delivery",
+      title: "COMMUNICATION, TURNAROUND & DELIVERY",
+      body: `All messages about the session happen through Airbnb messaging. Client will receive a minimum of {{deliverableMinPhotos}} professionally edited, high-resolution digital images in a private online gallery within {{deliveryDays}} business days of the session date; the gallery link is sent through the Airbnb message thread. Rush delivery within {{rushDeliveryDays}} business days, where offered on the listing, may be added through Airbnb for \${{rushDeliveryFee}}. The gallery remains active for {{galleryExpiryDays}} days from delivery; Client is responsible for downloading and backing up images before then. Additional images beyond the stated minimum, if delivered, are a courtesy and not a guaranteed part of this Agreement.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-usage-copyright",
+      title: "IMAGE USAGE, COPYRIGHT & LICENSING",
+      body: `Photographer retains copyright and all intellectual property rights to every image produced during the session, per U.S. Copyright Law (17 U.S.C. § 101 et seq.). Client is granted a non-exclusive, non-transferable license to print, share and post the delivered images for personal, non-commercial use. Client may not sell, license or use delivered images for commercial purposes without a separate written agreement. Photographer may use images from the session for portfolio, marketing and promotional purposes, including Photographer's website, social media and Airbnb listing, unless Client opts out by message through Airbnb before the session date.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-model-release",
+      title: "MODEL RELEASE",
+      body: `Client consents to being photographed and to Photographer's use of the resulting images as described in the Image Usage section above, including use in Photographer's Airbnb listing. Client confirms that each adult in Client's group has agreed to this release, or will opt out by message through Airbnb before the session. If any minor will be included, the minor's parent or legal guardian must confirm consent on the minor's behalf in the Airbnb message thread.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-photographer",
+      title: "PHOTOGRAPHER, ASSISTANTS & INCAPACITY",
+      body: `Photographer personally provides the session, as Airbnb requires. A second photographer or assistant attends only where Airbnb has authorized it and Client has been told in advance through Airbnb. If Photographer is unable to attend because of illness, injury or emergency, Photographer will cancel through Airbnb as early as possible, Client will receive a full refund through Airbnb, and Photographer will offer to rebook on a new date.`,
+      enabled: true,
+    },
+    {
+      ...standard["liability"],
+      body: `${standard["liability"].body} Nothing in this Agreement limits any refund or protection Client is entitled to under Airbnb's policies.`,
+    },
+    standard["governing-law"],
+    {
+      id: "airbnb-dispute-resolution",
+      title: "DISPUTE RESOLUTION",
+      body: `If a concern comes up, the parties agree to raise it first through Airbnb messaging and, where it applies, Airbnb's own resolution process, and to attempt to resolve any remaining dispute through good-faith informal negotiation for at least {{negotiationPeriodDays}} days before initiating formal legal action. Nothing in this section prevents either party from pursuing a claim in small claims court.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-entire-agreement",
+      title: "ENTIRE AGREEMENT / MISCELLANEOUS",
+      body: `This Agreement, together with the Booking and Airbnb's Terms and policies, is the entire agreement between the parties regarding the session and supersedes any prior oral or written agreements. If any provision of this Agreement is found unenforceable, the remaining provisions remain in full force. This Agreement may only be amended in writing, including by message through Airbnb, agreed by both parties.`,
+      enabled: true,
+    },
+    {
+      id: "airbnb-acceptance",
+      title: "ACCEPTANCE",
+      body: `Client accepts this Agreement by replying "I agree" in the Airbnb message thread for the Booking, or by signing electronically where that option is offered. Either form of acceptance is a legally binding signature under the Uniform Electronic Transactions Act as adopted in Oregon (ORS 84.001–84.061) and Washington (RCW 19.360).`,
+      enabled: true,
+    },
+  ];
+}
+
+// Variable ids a set of clauses actually uses, so the policy fields can hide the
+// ones that don't apply (an Airbnb set has no deposit or late-fee fields).
+export function usedVariableIds(clauses: Clause[]): Set<string> {
+  const ids = new Set<string>();
+  for (const c of clauses) {
+    if (!c.enabled) continue;
+    for (const m of c.body.matchAll(/\{\{(\w+)\}\}/g)) ids.add(m[1]);
+  }
+  return ids;
+}
+
 export function flattenClauses(clauses: Clause[], values: Record<string, string> = {}): string {
   return clauses
     .filter((c) => c.enabled)

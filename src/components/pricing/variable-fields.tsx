@@ -1,14 +1,18 @@
 "use client";
 
-import { VARIABLE_DEFS } from "@/lib/contract-clauses";
+import { VARIABLE_DEFS, usedVariableIds, type Clause } from "@/lib/contract-clauses";
 
 interface Props {
   values: Record<string, string>;
   onChange: (id: string, value: string) => void;
+  // When given, only the fields these clauses use are shown.
+  clauses?: Clause[];
 }
 
-export function VariableFields({ values, onChange }: Props) {
-  const groups = Array.from(new Set(VARIABLE_DEFS.map((v) => v.group)));
+export function VariableFields({ values, onChange, clauses }: Props) {
+  const used = clauses ? usedVariableIds(clauses) : null;
+  const defs = used ? VARIABLE_DEFS.filter((v) => used.has(v.id)) : VARIABLE_DEFS;
+  const groups = Array.from(new Set(defs.map((v) => v.group)));
 
   const labelStyle: React.CSSProperties = {
     fontFamily: "var(--font-body)",
@@ -37,7 +41,7 @@ export function VariableFields({ values, onChange }: Props) {
             {group}
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {VARIABLE_DEFS.filter((v) => v.group === group).map((v) => (
+            {defs.filter((v) => v.group === group).map((v) => (
               <div key={v.id} className="flex flex-col gap-1">
                 <label style={labelStyle}>{v.label}</label>
                 <input
