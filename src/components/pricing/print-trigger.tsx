@@ -8,7 +8,15 @@ export function PrintTrigger({ title, label = "Save PDF" }: { title: string; lab
   }, [title]);
 
   return (
-    <div style={{ position: "fixed", top: "16px", right: "16px", zIndex: 50 }} className="no-print">
+    <div className="no-print print-trigger">
+      <style>{`
+        .print-trigger { position: fixed; top: 16px; right: 16px; z-index: 50; }
+        /* On phones it sits at the end of the invoice so it never covers the header or the pay button. */
+        @media (max-width: 560px) {
+          .print-trigger { position: static; max-width: 660px; margin: 0 auto; padding: 0 22px 40px; }
+          .print-trigger button { width: 100%; background: #ffffff !important; color: #111111 !important; border: 1px solid #111111 !important; padding: 14px 20px !important; }
+        }
+      `}</style>
       <button
         onClick={() => window.print()}
         style={{

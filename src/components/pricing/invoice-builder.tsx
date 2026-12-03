@@ -650,7 +650,7 @@ export function InvoiceBuilder({ savedInvoices, savedSeries, userId, isPro, used
             return (
               <div
                 key={inv.id}
-                className="flex items-start justify-between gap-4 px-5 py-4 border"
+                className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4 px-5 py-4 border"
                 style={{ borderColor: "var(--border)", backgroundColor: "white" }}
               >
                 <div className="flex flex-col gap-1 min-w-0">
@@ -686,7 +686,7 @@ export function InvoiceBuilder({ savedInvoices, savedSeries, userId, isPro, used
                     )}
                   </div>
                   <p
-                    className="text-xs opacity-40 truncate"
+                    className="text-xs opacity-40 leading-relaxed sm:truncate"
                     style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
                   >
                     {[
@@ -698,8 +698,11 @@ export function InvoiceBuilder({ savedInvoices, savedSeries, userId, isPro, used
                   </p>
                 </div>
 
-                <div className="flex items-center gap-4 flex-shrink-0">
-                  <div className="flex flex-col items-end">
+                <div
+                  className="flex items-center justify-between gap-4 flex-shrink-0 pt-3 border-t sm:pt-0 sm:border-t-0 sm:justify-end"
+                  style={{ borderColor: "var(--border)" }}
+                >
+                  <div className="flex flex-col items-start sm:items-end">
                     <span
                       className="text-base font-light"
                       style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)", fontStyle: "italic" }}

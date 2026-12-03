@@ -51,7 +51,6 @@ export function InvoiceDocument({
 
   return (
     <>
-      <PrintTrigger title={pdfTitle} label={mode === "client" ? "Save as PDF" : "Save PDF"} />
       <style>{`
         @import url('https://fonts.googleapis.com/css2?family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&family=DM+Serif+Display:ital@0;1&display=swap');
 
@@ -120,7 +119,15 @@ export function InvoiceDocument({
         .pay-method { font-size: 13px; font-weight: 500; color: #111111; }
         .pay-body { font-size: 12px; color: rgba(17,17,17,0.6); line-height: 1.6; white-space: pre-wrap; }
         .pay-btn { display: inline-block; margin-top: 12px; background: #111111; color: #ffffff; text-decoration: none; padding: 11px 22px; font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
-        .pay-url { display: block; margin-top: 8px; font-size: 10px; color: rgba(17,17,17,0.45); word-break: break-all; }
+        .pay-url { display: none; margin-top: 8px; font-size: 10px; color: rgba(17,17,17,0.45); word-break: break-all; }
+
+        @media (max-width: 560px) {
+          .header-band { padding: 18px 22px 16px; }
+          .header-band.has-seal { padding-bottom: 52px; }
+          .page { padding: 24px 22px 28px; }
+          .pay-head { flex-direction: column; gap: 2px; }
+          .pay-btn { display: block; text-align: center; }
+        }
 
         .back {
           display: inline-block;
@@ -263,6 +270,11 @@ export function InvoiceDocument({
           color: rgba(255,255,255,0.75);
         }
 
+        @media (max-width: 560px) {
+          .due-callout { flex-direction: column; align-items: flex-start; gap: 4px; }
+          .due-callout-date { text-align: left; }
+        }
+
         .notes { margin-top: 24px; }
 
         .notes-body {
@@ -306,6 +318,7 @@ export function InvoiceDocument({
           .back { display: none; }
           .header-band { margin: 0; }
           .no-print { display: none !important; }
+          .pay-url { display: block !important; }
           .header-band, .page { display: block !important; }
         }
       `}</style>
@@ -412,6 +425,8 @@ export function InvoiceDocument({
 
         <p className="footer">{businessHeader}</p>
       </div>
+      {/* Last in the page so on phones it lands after the invoice; on wider screens it floats top-right. */}
+      <PrintTrigger title={pdfTitle} label={mode === "client" ? "Save as PDF" : "Save PDF"} />
     </>
   );
 }
