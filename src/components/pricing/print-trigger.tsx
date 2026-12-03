@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 
-export function PrintTrigger({ title }: { title: string }) {
+export function PrintTrigger({ title, label = "Save PDF" }: { title: string; label?: string }) {
   useEffect(() => {
     document.title = title;
   }, [title]);
@@ -23,7 +23,7 @@ export function PrintTrigger({ title }: { title: string }) {
           cursor: "pointer",
         }}
       >
-        Save PDF
+        {label}
       </button>
     </div>
   );
