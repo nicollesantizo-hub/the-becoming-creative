@@ -149,6 +149,8 @@ export interface Slide {
   tone: "light" | "dark";
   signature: boolean;
   hideLogo?: boolean;
+  // Layout proportion (photo size, or how photos share the page). Unset = the layout's default.
+  size?: number;
 }
 
 export interface Post {
@@ -217,7 +219,7 @@ export function withLayout(slide: Slide, layout: LayoutId): Slide {
     const slot = frames.findIndex((x) => !x.photoId);
     if (slot >= 0) frames[slot] = { ...f };
   }
-  return { ...slide, layout, frames };
+  return { ...slide, layout, frames, size: undefined };
 }
 
 export function postFromTemplate(t: PostTemplate, title: string): Post {

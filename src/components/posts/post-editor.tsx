@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Copy, Download, ImagePlus, Lock, Plus, Share, Tr
 import { ProTag } from "@/components/pricing/plan-note";
 import { TYPE_FACES, loadFaces } from "@/lib/posts/fonts";
 import { cleanHandwriting, exportCanvas, monochrome, prepareLogo, preparePhoto, tint } from "@/lib/posts/images";
-import { dims, hitFrame, paintSlide, photoBoxes, placement, type Assets } from "@/lib/posts/render";
+import { dims, hitFrame, paintSlide, photoBoxes, placement, sizeRange, type Assets } from "@/lib/posts/render";
 import { deletePhoto, getLogo, getSignature, photosFor, savePhoto, savePost, setLogo, setSignature } from "@/lib/posts/store";
 import {
   FORMATS, LAYOUTS, MAX_SLIDES, TYPE_LABELS, colorsOf, logoOf, emptyFrame, newSlide, now, uid, withLayout,
@@ -623,6 +623,7 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
   const previewW = Math.max(0, Math.min(wrapW, (maxH * W) / H));
   const selected = frame != null ? slide.frames[frame] : null;
   const layoutInfo = LAYOUTS.find((l) => l.id === slide.layout)!;
+  const sizing = sizeRange(post, slide);
   const firstSlide = cur === 0;
 
   return (
@@ -842,6 +843,34 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
 
           {slide.frames.length > 0 && (
             <Section title={slide.frames.length > 1 ? "Photos on this slide" : "Photo"}>
+              {sizing && (
+                <label className="flex flex-col gap-1.5">
+                  <span className="flex items-center text-xs" style={{ fontFamily: body, color: ink }}>
+                    <span className="opacity-60">{sizing.label}</span>
+                    {Math.abs(sizing.value - sizing.def) > 0.005 && (
+                      <button
+                        type="button"
+                        onClick={() => change((p) => void (p.slides[cur].size = undefined))}
+                        className="ml-auto underline opacity-50 hover:opacity-90"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </span>
+                  <input
+                    type="range"
+                    min={Math.round(sizing.min * 1000)}
+                    max={Math.round(sizing.max * 1000)}
+                    value={Math.round(sizing.value * 1000)}
+                    onPointerDown={() => {
+                      history.current.push(postRef.current);
+                      setCanUndo(true);
+                    }}
+                    onChange={(e) => change((p) => void (p.slides[cur].size = Number(e.target.value) / 1000), false)}
+                    style={{ accentColor: accent }}
+                  />
+                </label>
+              )}
               {slide.frames.length > 1 && (
                 <div className="flex gap-2">
                   {slide.frames.map((f, i) => (

@@ -50,23 +50,52 @@ function contentBox(W: number, H: number, numbers: boolean): Box {
 const isBleed = (s: Slide) => s.layout === "cover" || s.layout === "full";
 
 // Where each photo frame of a slide sits. `aspect` gives a frame's photo shape (w/h) when known.
+// The one adjustable proportion of a layout: how big the photo is, or how two or three
+// photos share the page. `size` on the slide overrides the layout's own default.
+export function sizeRange(post: Post, slide: Slide): { min: number; max: number; value: number; def: number; label: string } | null {
+  const { W, H } = dims(post);
+  const c = contentBox(W, H, post.numbers);
+  const r = (min: number, max: number, def: number, label: string) => ({
+    min, max, def, label, value: Math.min(max, Math.max(min, slide.size ?? def)),
+  });
+  switch (slide.layout) {
+    case "wide":
+      return r(0.3, slide.body.trim() ? (c.h - 150) / c.h : 1, Math.min(c.w * 0.72, c.h * 0.7) / c.h, "Photo size");
+    case "mat":
+      return r(0.55, 1.3, 1, "Photo size");
+    case "stack":
+      return r(0.25, 0.75, 0.5, "Balance, top to bottom");
+    case "pair":
+      return r(0.25, 0.75, 0.5, "Balance, left to right");
+    case "trio":
+      return r(0.35, 0.8, 0.58, "Lead photo size");
+    case "stack3":
+      return r(0.2, 0.65, 0.4, "Middle photo size");
+    default:
+      return null;
+  }
+}
+
+// Where each photo frame of a slide sits. `aspect` gives a frame's photo shape (w/h) when known.
 export function photoBoxes(post: Post, slide: Slide, aspect: (frame: number) => number | null): Box[] {
   const { W, H } = dims(post);
   const c = contentBox(W, H, post.numbers);
+  const k = sizeRange(post, slide)?.value ?? 0.5;
   switch (slide.layout) {
     case "cover":
     case "full":
       return [{ x: 0, y: 0, w: W, h: H }];
     case "stack": {
-      const h = (c.h - GAP) / 2;
+      const top = (c.h - GAP) * k;
       return [
-        { x: c.x, y: c.y, w: c.w, h },
-        { x: c.x, y: c.y + h + GAP, w: c.w, h },
+        { x: c.x, y: c.y, w: c.w, h: top },
+        { x: c.x, y: c.y + top + GAP, w: c.w, h: c.h - GAP - top },
       ];
     }
     case "stack3": {
-      const unit = (c.h - 2 * GAP) / 10;
-      const hs = [3 * unit, 4 * unit, 3 * unit];
+      const mid = (c.h - 2 * GAP) * k;
+      const side = (c.h - 2 * GAP - mid) / 2;
+      const hs = [side, mid, side];
       let y = c.y;
       return hs.map((h) => {
         const b = { x: c.x, y, w: c.w, h };
@@ -75,14 +104,14 @@ export function photoBoxes(post: Post, slide: Slide, aspect: (frame: number) => 
       });
     }
     case "pair": {
-      const w = (c.w - GAP) / 2;
+      const left = (c.w - GAP) * k;
       return [
-        { x: c.x, y: c.y, w, h: c.h },
-        { x: c.x + w + GAP, y: c.y, w, h: c.h },
+        { x: c.x, y: c.y, w: left, h: c.h },
+        { x: c.x + left + GAP, y: c.y, w: c.w - GAP - left, h: c.h },
       ];
     }
     case "trio": {
-      const top = (c.h - GAP) * 0.58;
+      const top = (c.h - GAP) * k;
       const w = (c.w - GAP) / 2;
       const bh = c.h - top - GAP;
       return [
@@ -92,14 +121,14 @@ export function photoBoxes(post: Post, slide: Slide, aspect: (frame: number) => 
       ];
     }
     case "wide": {
-      const ph = Math.min(c.w * 0.72, c.h * 0.7);
-      const group = ph + (slide.body.trim() ? 230 : 0);
+      const ph = c.h * k;
+      const group = ph + (slide.body.trim() ? Math.min(230, c.h - ph) : 0);
       return [{ x: c.x, y: c.y + (c.h - group) / 2, w: c.w, h: ph }];
     }
     case "mat": {
       const a = aspect(0) ?? 1.5;
-      const maxW = W - 2 * 120;
-      const maxH = c.h - 80;
+      const maxW = Math.min(c.w + 2 * M - 2 * 24, (W - 2 * 120) * k);
+      const maxH = Math.min(c.h, (c.h - 80) * k);
       let w = maxW;
       let h = w / a;
       if (h > maxH) {
@@ -430,7 +459,8 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
     case "wide": {
       if (slide.body.trim() && boxes[0]) {
         const b = boxes[0];
-        paintColumn(ctx, [display(slide.body, 34, theme.ink, 0, false, 1.3)], { x: c.x + c.w * 0.1, y: b.y + b.h + 40, w: c.w * 0.8, h: 170 }, "center", "middle");
+        const room = Math.min(230, c.h - b.h); // shrinks as the photo grows
+        paintColumn(ctx, [display(slide.body, 34, theme.ink, 0, false, 1.3)], { x: c.x + c.w * 0.1, y: b.y + b.h + 36, w: c.w * 0.8, h: room - 56 }, "center", "middle");
       }
       break;
     }
