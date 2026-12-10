@@ -41,4 +41,41 @@ export const AIDA_POST_TEMPLATES: PostTemplate[] = [
       spec("closing", { heading: "Family sessions are open.", body: "Begin at aidavisuals.com/begin\n@aidavisualsllc" }),
     ],
   },
+  {
+    // Autumn Coffee Roasting's Partner Profiles, shaped like Fire Cup (No. 01). Black and white
+    // only, per Autumn's look. Words in [brackets] get swapped for the partner's own.
+    id: "autumn-partner-profile",
+    label: "Autumn · Partner Profile",
+    blurb: "Eight slides for a shop Autumn roasts for: the cover, the place, Andrew's visit, their words, the people, where to go.",
+    format: "portrait",
+    theme: "custom",
+    colors: { bg: "#f7f7f5", ink: "#111111", pause: "#111111" },
+    type: "editorial",
+    numbers: true,
+    slides: [
+      spec("cover", {
+        heading: "[Shop name]",
+        body: "Partner Profile · No. [0X]\nRoasted by Autumn · [City], OR",
+        place: "bottom",
+      }),
+      spec("wide", { body: "[The place: what it feels like walking in.] For how it all began, head to @[their handle]." }),
+      spec("cover", {
+        heading: "A roaster in their corner.",
+        body: "When Andrew visits [Shop], it's half coffee talk, half catching up, and always about what's next for them.",
+        place: "bottom",
+      }),
+      spec("wide", { body: "Beyond the wholesale: the gear, the business, and the people." }),
+      spec("quote", { heading: "[Their words, the first half. Use the whole blurb, split where it breathes.]" }),
+      spec("quote", { heading: "[Their words, the second half.]\n\n— [Names], [Shop]" }),
+      spec("cover", {
+        heading: "[Names] & Andrew",
+        body: "[Shop] × Autumn · since day one",
+        place: "bottom",
+      }),
+      spec("closing", {
+        heading: "Find Autumn at [Shop]",
+        body: "[Street address, City, OR ZIP]\n[Hours]\n@[their handle]",
+      }),
+    ],
+  },
 ];
