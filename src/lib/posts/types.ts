@@ -151,6 +151,9 @@ export interface Slide {
   hideLogo?: boolean;
   // Layout proportion (photo size, or how photos share the page). Unset = the layout's default.
   size?: number;
+  // An optional line of the photographer's own, on any slide.
+  note?: string;
+  notePlace?: "top" | "bottom";
 }
 
 export interface Post {

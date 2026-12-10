@@ -934,6 +934,39 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
             setCanUndo(true);
           }} onChange={(fn) => change((p) => fn(p.slides[cur]))} hasSignature={!!sigUrl} />
 
+          <Section title="A line of your own">
+            <div className="flex flex-col gap-3">
+              <textarea
+                value={slide.note ?? ""}
+                rows={2}
+                placeholder="Optional. A few words on this slide, in your voice."
+                onFocus={() => {
+                  history.current.push(postRef.current);
+                  setCanUndo(true);
+                }}
+                onChange={(e) => change((p) => void (p.slides[cur].note = e.target.value), false)}
+                className="px-3 py-2 border text-sm resize-y"
+                style={{ fontFamily: body, color: ink, backgroundColor: "white", borderColor: "var(--border)" }}
+              />
+              {!!slide.note?.trim() && (
+                <>
+                  <Choice
+                    options={[{ id: "top", label: "Top" }, { id: "bottom", label: "Bottom" }]}
+                    value={slide.notePlace ?? "bottom"}
+                    onChange={(v) => change((p) => void (p.slides[cur].notePlace = v))}
+                  />
+                  {slide.layout === "full" && (
+                    <Choice
+                      options={[{ id: "light", label: "Light words" }, { id: "dark", label: "Dark words" }]}
+                      value={slide.tone}
+                      onChange={(v) => change((p) => void (p.slides[cur].tone = v))}
+                    />
+                  )}
+                </>
+              )}
+            </div>
+          </Section>
+
           <Section title="Whole post">
             <div className="flex flex-col gap-4">
               <Choice

@@ -43,6 +43,18 @@ export function dims(post: Pick<Post, "format">) {
   return { W: f.w, H: f.h };
 }
 
+const NOTE_BAND = 104;
+
+const hasNote = (s: Slide) => !!s.note?.trim();
+
+// The content area of a slide, leaving room for its own line of text if it has one.
+function slideBox(post: Post, slide: Slide): Box {
+  const { W, H } = dims(post);
+  const c = contentBox(W, H, post.numbers);
+  if (!hasNote(slide) || isBleed(slide)) return c;
+  return slide.notePlace === "top" ? { ...c, y: c.y + NOTE_BAND, h: c.h - NOTE_BAND } : { ...c, h: c.h - NOTE_BAND };
+}
+
 function contentBox(W: number, H: number, numbers: boolean): Box {
   return { x: M, y: M, w: W - 2 * M, h: H - M - (numbers ? FOOTER : M) };
 }
@@ -53,8 +65,7 @@ const isBleed = (s: Slide) => s.layout === "cover" || s.layout === "full";
 // The one adjustable proportion of a layout: how big the photo is, or how two or three
 // photos share the page. `size` on the slide overrides the layout's own default.
 export function sizeRange(post: Post, slide: Slide): { min: number; max: number; value: number; def: number; label: string } | null {
-  const { W, H } = dims(post);
-  const c = contentBox(W, H, post.numbers);
+  const c = slideBox(post, slide);
   const r = (min: number, max: number, def: number, label: string) => ({
     min, max, def, label, value: Math.min(max, Math.max(min, slide.size ?? def)),
   });
@@ -79,7 +90,7 @@ export function sizeRange(post: Post, slide: Slide): { min: number; max: number;
 // Where each photo frame of a slide sits. `aspect` gives a frame's photo shape (w/h) when known.
 export function photoBoxes(post: Post, slide: Slide, aspect: (frame: number) => number | null): Box[] {
   const { W, H } = dims(post);
-  const c = contentBox(W, H, post.numbers);
+  const c = slideBox(post, slide);
   const k = sizeRange(post, slide)?.value ?? 0.5;
   switch (slide.layout) {
     case "cover":
@@ -426,7 +437,7 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
   const boxes = photoBoxes(post, slide, aspect);
   boxes.forEach((b, i) => paintPhoto(ctx, b, slide.frames[i], assets, theme, opts));
 
-  const c = contentBox(W, H, post.numbers);
+  const c = slideBox(post, slide);
   const sig = (color: string, width: number, gap: number): Item[] => {
     const a = slide.signature ? assets.signature(color) : null;
     return a ? [{ kind: "sig", asset: a, width, gap }] : [];
@@ -486,6 +497,31 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
       items.push(...sig(theme.muted, 240, 44));
       paintColumn(ctx, items, { x: c.x + 40, y: c.y, w: c.w - 80, h: c.h }, "center", "middle");
       break;
+    }
+  }
+
+  // The slide's own line.
+  if (hasNote(slide)) {
+    const top = slide.notePlace === "top";
+    if (isBleed(slide)) {
+      const light = slide.tone !== "dark";
+      ctx.save();
+      if (light) {
+        ctx.shadowColor = "rgba(0,0,0,0.35)";
+        ctx.shadowBlur = 16 * s;
+      }
+      const bottomPad = post.numbers ? 112 : 64;
+      paintColumn(
+        ctx,
+        [display(slide.note!, 36, light ? "#faf8f4" : "#2a2420", 0, true, 1.3)],
+        { x: 96, y: 64, w: W - 192, h: H - 64 - bottomPad },
+        "center",
+        top ? "top" : "bottom",
+      );
+      ctx.restore();
+    } else {
+      const band = top ? { x: c.x, y: c.y - NOTE_BAND + 8, w: c.w, h: NOTE_BAND - 24 } : { x: c.x, y: c.y + c.h + 16, w: c.w, h: NOTE_BAND - 24 };
+      paintColumn(ctx, [display(slide.note!, 32, dark ? theme.pauseInk : theme.ink, 0, true, 1.3)], { ...band, x: band.x + band.w * 0.06, w: band.w * 0.88 }, "center", "middle");
     }
   }
 
