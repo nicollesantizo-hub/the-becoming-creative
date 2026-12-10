@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { STUDIO_PHASES } from "@/lib/studio-phases";
 import { Logo } from "@/components/logo";
 import { InstallBanner } from "@/components/install-banner";
 
@@ -86,34 +87,35 @@ export default function ResourcesPage() {
                   className="text-sm leading-relaxed opacity-60"
                   style={{ color: "var(--cream)", fontFamily: "var(--font-body)", fontWeight: 300 }}
                 >
-                  From knowing your worth to getting paid for it. Price from your real costs, send a proposal
-                  your client can say yes to, have them sign in the browser, and invoice beautifully, all with
-                  your name on it.
+                  Everything before, during and after the shoot. Price from your real costs, send a proposal
+                  your client can say yes to, get it signed, get them ready, plan the day, deliver and get paid,
+                  all with your name on it.
                 </p>
               </div>
 
-              <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-px" style={{ backgroundColor: "rgba(255,255,255,0.1)" }}>
-                {[
-                  { n: "01", title: "Price", href: "/studio/calculator", body: "Price My Work: a cost of doing business calculator and session pricing from your real expenses." },
-                  { n: "02", title: "Propose", href: "/studio/quotes", body: "Editorial proposals with your cover photo. Clients choose add-ons and accept online." },
-                  { n: "03", title: "Contract", href: "/studio/contracts", body: "Oregon & Washington starter terms, signed right in the browser. No printing." },
-                  { n: "04", title: "Invoice", href: "/studio/invoices", body: "Branded invoices with a Stripe pay button, and monthly ones that send themselves." },
-                ].map((step) => (
-                  <li key={step.n} className="list-none" style={{ backgroundColor: "var(--charcoal)" }}>
-                    <Link href={step.href} className="group flex flex-col gap-2 p-5 h-full transition-colors hover:bg-white/5">
-                      <span className="text-xs tracking-widest opacity-30" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
-                        {step.n}
-                      </span>
-                      <span className="text-xl font-light italic" style={{ color: "var(--cream)", fontFamily: "var(--font-heading)" }}>
-                        {step.title} <span className="not-italic text-sm opacity-0 group-hover:opacity-60 transition-opacity">→</span>
-                      </span>
-                      <span className="text-xs leading-relaxed opacity-50" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
-                        {step.body}
-                      </span>
-                    </Link>
-                  </li>
+              <div className="grid md:grid-cols-3 gap-px" style={{ backgroundColor: "rgba(255,255,255,0.1)" }}>
+                {STUDIO_PHASES.map((phase) => (
+                  <div key={phase.id} className="flex flex-col gap-1 p-5" style={{ backgroundColor: "var(--charcoal)" }}>
+                    <span className="text-xs uppercase tracking-widest opacity-30 mb-2" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+                      {phase.label}
+                    </span>
+                    <ul className="flex flex-col gap-3">
+                      {phase.tools.map((tool) => (
+                        <li key={tool.href}>
+                          <Link href={tool.href} className="group flex flex-col gap-0.5">
+                            <span className="text-lg font-light italic" style={{ color: "var(--cream)", fontFamily: "var(--font-heading)" }}>
+                              {tool.label} <span className="not-italic text-sm opacity-0 group-hover:opacity-60 transition-opacity">→</span>
+                            </span>
+                            <span className="text-xs leading-relaxed opacity-50" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+                              {tool.blurb}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ol>
+              </div>
 
               <div className="flex flex-wrap items-center gap-4">
                 <Link

@@ -9,9 +9,9 @@ import type { Contract } from "@/types/pricing";
 export default async function InvoicesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ fromContract?: string }>;
+  searchParams: Promise<{ fromContract?: string; kind?: string }>;
 }) {
-  const { fromContract } = await searchParams;
+  const { fromContract, kind } = await searchParams;
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/signin");
@@ -33,7 +33,17 @@ export default async function InvoicesPage({
       const contract = c as Contract;
       const pay = contractPayments(contract);
       const what = contract.package_name || "Photography session";
-      prefill = {
+      const when = contract.session_date ? ` — ${formatContractDate(contract.session_date)}` : "";
+      // Deposit: just the retainer that's still owed, due now. Otherwise: the balance, due before the shoot.
+      prefill = kind === "deposit" ? {
+        sourceLabel: [contract.contract_number, contract.client_name, "Deposit"].filter(Boolean).join(" · "),
+        client_name: contract.client_name,
+        client_email: contract.client_email,
+        session_name: `Deposit: ${what}${when}`,
+        line_items: [{ description: `Deposit to hold your date: ${what}`, amount: pay.dueAtSigning || pay.deposit }],
+        deposit_amount: 0,
+        due_date: new Date().toISOString().slice(0, 10),
+      } : {
         sourceLabel: [contract.contract_number, contract.client_name].filter(Boolean).join(" · "),
         client_name: contract.client_name,
         client_email: contract.client_email,
@@ -51,7 +61,7 @@ export default async function InvoicesPage({
         className="text-xs uppercase tracking-widest opacity-40 mb-4"
         style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
       >
-        04 · Invoice
+        Before the shoot
       </p>
       <h1
         className="text-4xl md:text-5xl font-light italic mb-2"
@@ -63,7 +73,7 @@ export default async function InvoicesPage({
         className="text-base opacity-50 mb-10 leading-relaxed max-w-lg"
         style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
       >
-        Create and send invoices to your clients. Track what&apos;s been sent and paid.
+        The balance, paid in full before the shoot. Start one from a signed contract and the deposit is already counted.
       </p>
 
       <InvoiceBuilder

@@ -9,13 +9,17 @@ export default async function StudioDashboard() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/auth/signin");
 
-  const [{ data: codb }, { data: sessions }, { data: quotes }, { data: contracts }, { data: invoices }] =
+  const today = new Date().toISOString().slice(0, 10);
+  const [{ data: codb }, { data: sessions }, { data: quotes }, { data: contracts }, { data: invoices }, { data: guides }, { data: upcoming }, { data: edits }] =
     await Promise.all([
       supabase.from("codb_config").select("shoots_per_year").eq("user_id", user.id).single(),
       supabase.from("session_types").select("id").eq("user_id", user.id),
       supabase.from("quotes").select("status").eq("user_id", user.id),
-      supabase.from("contracts").select("status").eq("user_id", user.id),
+      supabase.from("contracts").select("status, deposit_amount, amount_paid").eq("user_id", user.id),
       supabase.from("invoices").select("status").eq("user_id", user.id),
+      supabase.from("client_guides").select("id").eq("user_id", user.id),
+      supabase.from("planner_shoots").select("id").eq("user_id", user.id).gte("session_date", today),
+      supabase.from("planner_edits").select("status").eq("user_id", user.id),
     ]);
 
   const hasSetupCODB = !!codb;
@@ -27,6 +31,9 @@ export default async function StudioDashboard() {
   const awaitingYes = count(quotes, "sent");
   const awaitingSignature = count(contracts, "sent");
   const unpaid = count(invoices, "sent");
+  const depositsDue = (contracts ?? []).filter(
+    (c) => c.status !== "draft" && (c.deposit_amount ?? 0) > (c.amount_paid ?? 0)
+  ).length;
 
   const cards = [
     {
@@ -66,16 +73,69 @@ export default async function StudioDashboard() {
     },
     {
       num: "04",
+      href: "/studio/deposits",
+      title: "Deposit",
+      desc:
+        depositsDue > 0
+          ? `${plural(depositsDue, "deposit")} waiting to be paid`
+          : "The deposit that holds their date, sent and tracked.",
+      cta: "Deposits →",
+    },
+    {
+      num: "05",
+      href: "/studio/guides",
+      title: "Prepare",
+      desc:
+        (guides?.length ?? 0) === 0
+          ? "Once they've signed, send a guide so they arrive calm and ready."
+          : `${plural(guides!.length, "guide")} ready to send to booked clients`,
+      cta: "Guides →",
+    },
+    {
+      num: "06",
       href: "/studio/invoices",
-      title: "Invoice",
+      title: "Final payment",
       desc:
         count(invoices) === 0
-          ? "Branded invoices, paid with a click."
+          ? "The balance, paid in full before the shoot."
           : unpaid > 0
           ? `${plural(unpaid, "invoice")} out, not yet paid`
           : "All caught up. Every invoice is paid.",
       cta: "Invoices →",
     },
+    {
+      num: "07",
+      href: "/studio/planner?tab=shoots",
+      title: "Shoot day",
+      desc:
+        (upcoming?.length ?? 0) > 0
+          ? `${plural(upcoming!.length, "shoot")} coming up`
+          : "Timelines, shot lists and notes for the day itself.",
+      cta: "Shoot Day →",
+    },
+    {
+      num: "08",
+      href: "/studio/planner?tab=edits",
+      title: "Edit",
+      desc:
+        count(edits) - count(edits, "delivered") > 0
+          ? `${count(edits) - count(edits, "delivered")} ${count(edits) - count(edits, "delivered") === 1 ? "gallery" : "galleries"} in progress`
+          : "Culling, editing and delivery deadlines in one place.",
+      cta: "Editing →",
+    },
+    {
+      num: "09",
+      href: "/studio/delivery",
+      title: "Deliver",
+      desc: "Find a gallery delivery date you can keep, before you promise one.",
+      cta: "Delivery →",
+    },
+  ];
+
+  const phases = [
+    { label: "Before the shoot", cards: cards.slice(0, 6) },
+    { label: "During the shoot", cards: cards.slice(6, 7) },
+    { label: "After the shoot", cards: cards.slice(7) },
   ];
 
   return (
@@ -98,7 +158,7 @@ export default async function StudioDashboard() {
         className="text-base opacity-50 mb-14 leading-relaxed"
         style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
       >
-        Price it, propose it, contract it, get paid. Everything between you and your
+        Before, during and after every shoot. Everything between you and your
         clients, in one calm place.
       </p>
 
@@ -130,48 +190,71 @@ export default async function StudioDashboard() {
         </div>
       )}
 
-      <div className="grid sm:grid-cols-2 gap-5">
-        {cards.map((card) => (
-          <Link
-            key={card.href}
-            href={card.href}
-            className="pricing-card flex flex-col gap-4 p-6 border"
-          >
-            <span
-              className="text-xs tracking-widest opacity-30"
-              style={{ fontFamily: "var(--font-body)", color: "var(--charcoal)" }}
-            >
-              {card.num}
-            </span>
-            <h2
-              className="text-2xl font-light italic"
-              style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}
-            >
-              {card.title}
-            </h2>
-            <p
-              className="text-sm opacity-60 leading-relaxed flex-1"
-              style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
-            >
-              {card.desc}
-            </p>
-            <span
-              className="text-xs uppercase tracking-wider"
-              style={{ color: "var(--clay)", fontFamily: "var(--font-body)" }}
-            >
-              {card.cta}
-            </span>
-          </Link>
-        ))}
-      </div>
-
       <Link
         href="/studio/planner"
-        className="mt-8 inline-block text-xs uppercase tracking-widest opacity-50 hover:opacity-80 transition-opacity"
-        style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+        className="mb-10 flex items-center justify-between gap-4 p-5 border pricing-card"
       >
-        Planner: shoots, editing, content →
+        <span className="flex flex-col gap-1">
+          <span className="text-xl font-light italic" style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}>
+            Planner
+          </span>
+          <span className="text-sm opacity-60" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}>
+            Your calendar and journal across every shoot, from booking to delivery.
+          </span>
+        </span>
+        <span className="text-xs uppercase tracking-wider shrink-0" style={{ color: "var(--clay)", fontFamily: "var(--font-body)" }}>
+          Open →
+        </span>
       </Link>
+
+      <div className="flex flex-col gap-12">
+        {phases.map((phase) => (
+          <section key={phase.label} className="flex flex-col gap-4">
+            <h2
+              className="text-xs uppercase tracking-widest opacity-50"
+              style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+            >
+              {phase.label}
+            </h2>
+            <div className="grid sm:grid-cols-2 gap-5">
+              {phase.cards.map((card, i) => (
+                <Link
+                  key={card.href}
+                  href={card.href}
+                  className={`pricing-card flex flex-col gap-4 p-6 border ${
+                    phase.cards.length % 2 === 1 && i === phase.cards.length - 1 ? "sm:col-span-2" : ""
+                  }`}
+                >
+                  <span
+                    className="text-xs tracking-widest opacity-30"
+                    style={{ fontFamily: "var(--font-body)", color: "var(--charcoal)" }}
+                  >
+                    {card.num}
+                  </span>
+                  <h3
+                    className="text-2xl font-light italic"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}
+                  >
+                    {card.title}
+                  </h3>
+                  <p
+                    className="text-sm opacity-60 leading-relaxed flex-1"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
+                  >
+                    {card.desc}
+                  </p>
+                  <span
+                    className="text-xs uppercase tracking-wider"
+                    style={{ color: "var(--clay)", fontFamily: "var(--font-body)" }}
+                  >
+                    {card.cta}
+                  </span>
+                </Link>
+              ))}
+            </div>
+          </section>
+        ))}
+      </div>
     </div>
   );
 }

@@ -1,5 +1,6 @@
 "use client";
 
+import { FREE_PLANNER_LIMIT } from "@/lib/plan";
 import { useState, useCallback, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase";
 import { Trash2, Plus, ChevronDown, ChevronUp, Check, Lock } from "lucide-react";
@@ -165,32 +166,25 @@ function SelectInput({
   );
 }
 
-function ProGate() {
+// Free accounts keep a few of each Planner list at a time; Pro keeps everything.
+function FreeAllowance({ used, noun }: { used: number; noun: string }) {
+  const full = used >= FREE_PLANNER_LIMIT;
   return (
     <div
-      className="flex flex-col items-center justify-center gap-5 py-20 px-8 text-center"
-      style={{ backgroundColor: "var(--sand)" }}
+      className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 mb-6 border-l-2"
+      style={{ borderColor: "var(--clay)", backgroundColor: "var(--sand)" }}
     >
-      <div
-        className="w-10 h-10 flex items-center justify-center rounded-full"
-        style={{ backgroundColor: "var(--charcoal)" }}
-      >
-        <Lock size={18} style={{ color: "var(--cream)" }} />
-      </div>
-      <div>
-        <p className="text-lg font-light italic mb-1" style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}>
-          Pro feature
-        </p>
-        <p className="text-sm opacity-50 max-w-xs" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}>
-          Upgrade to unlock all four planner sections, plus PDF export and digital template download.
-        </p>
-      </div>
+      <p className="text-sm opacity-70" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
+        {full
+          ? `You're using all ${FREE_PLANNER_LIMIT} free ${noun}. Finish or remove one to add another, or go Pro to keep them all.`
+          : `${used} of ${FREE_PLANNER_LIMIT} free ${noun}. Pro keeps unlimited, with your full history.`}
+      </p>
       <a
         href="/studio/upgrade"
-        className="px-6 py-3 text-sm uppercase tracking-widest transition-opacity hover:opacity-80"
-        style={{ backgroundColor: "var(--clay)", color: "var(--cream)", fontFamily: "var(--font-body)", letterSpacing: "0.15em" }}
+        className="text-xs uppercase tracking-widest px-4 py-2 transition-opacity hover:opacity-80"
+        style={{ backgroundColor: "var(--clay)", color: "var(--cream)", fontFamily: "var(--font-body)" }}
       >
-        Upgrade to Pro →
+        Go Pro
       </a>
     </div>
   );
@@ -714,8 +708,9 @@ function BookingRow({ booking, onSave, onDelete }: {
   );
 }
 
-function BookingsSection({ bookings, userId, onChange, onStatusChange }: {
+function BookingsSection({ bookings, userId, onChange, onStatusChange, canAdd = true }: {
   bookings: PlannerBooking[];
+  canAdd?: boolean;
   userId: string;
   onChange: (bookings: PlannerBooking[]) => void;
   onStatusChange?: (prev: PlannerBooking, next: PlannerBooking) => void;
@@ -787,7 +782,7 @@ function BookingsSection({ bookings, userId, onChange, onStatusChange }: {
         <p className="text-sm opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
           {bookings.length === 0 ? "No bookings yet." : `${bookings.length} booking${bookings.length !== 1 ? "s" : ""}`}
         </p>
-        <button onClick={() => setAdding(true)} className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0" style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+        <button onClick={() => setAdding(true)} disabled={!canAdd} className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed" style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}>
           <Plus size={13} /> New Booking
         </button>
       </div>
@@ -926,8 +921,9 @@ function EditRow({ edit, onSave, onDelete }: {
   );
 }
 
-function EditingSection({ edits, userId, onChange }: {
+function EditingSection({ edits, userId, onChange, canAdd = true }: {
   edits: PlannerEdit[];
+  canAdd?: boolean;
   userId: string;
   onChange: (edits: PlannerEdit[]) => void;
 }) {
@@ -974,7 +970,7 @@ function EditingSection({ edits, userId, onChange }: {
         <p className="text-sm opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
           {edits.length === 0 ? "No editing jobs yet." : `${edits.length} job${edits.length !== 1 ? "s" : ""}`}
         </p>
-        <button onClick={() => setAdding(true)} className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0" style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+        <button onClick={() => setAdding(true)} disabled={!canAdd} className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed" style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}>
           <Plus size={13} /> New Job
         </button>
       </div>
@@ -1102,8 +1098,9 @@ function ContentRow({ content, onSave, onDelete }: {
   );
 }
 
-function ContentSection({ content, userId, onChange }: {
+function ContentSection({ content, userId, onChange, canAdd = true }: {
   content: PlannerContent[];
+  canAdd?: boolean;
   userId: string;
   onChange: (content: PlannerContent[]) => void;
 }) {
@@ -1150,7 +1147,7 @@ function ContentSection({ content, userId, onChange }: {
         <p className="text-sm opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
           {content.length === 0 ? "No posts yet." : `${content.length} post${content.length !== 1 ? "s" : ""}`}
         </p>
-        <button onClick={() => setAdding(true)} className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0" style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+        <button onClick={() => setAdding(true)} disabled={!canAdd} className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0 disabled:opacity-30 disabled:cursor-not-allowed" style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}>
           <Plus size={13} /> New Post
         </button>
       </div>
@@ -1484,8 +1481,9 @@ function InspoCard({ inspo, onSave, onDelete, userId }: {
   );
 }
 
-function InspoSection({ inspo, userId, onChange }: {
+function InspoSection({ inspo, userId, onChange, canAdd = true }: {
   inspo: PlannerInspo[];
+  canAdd?: boolean;
   userId: string;
   onChange: (inspo: PlannerInspo[]) => void;
 }) {
@@ -1532,6 +1530,7 @@ function InspoSection({ inspo, userId, onChange }: {
         </p>
         <button
           onClick={handleAdd}
+          disabled={!canAdd}
           className="flex items-center gap-2 px-4 py-2 text-xs uppercase tracking-widest transition-opacity hover:opacity-80 flex-shrink-0"
           style={{ backgroundColor: "var(--charcoal)", color: "var(--cream)", fontFamily: "var(--font-body)" }}
         >
@@ -1674,10 +1673,10 @@ function JournalView({
 
   const items: JournalItem[] = [
     ...shoots.map((e) => ({ kind: "shoot" as const, entry: e })),
-    ...(isPro ? bookings.map((e) => ({ kind: "booking" as const, entry: e })) : []),
-    ...(isPro ? edits.map((e) => ({ kind: "edit" as const, entry: e })) : []),
-    ...(isPro ? content.map((e) => ({ kind: "content" as const, entry: e })) : []),
-    ...(isPro ? inspo.map((e) => ({ kind: "inspo" as const, entry: e })) : []),
+    ...bookings.map((e) => ({ kind: "booking" as const, entry: e })),
+    ...edits.map((e) => ({ kind: "edit" as const, entry: e })),
+    ...content.map((e) => ({ kind: "content" as const, entry: e })),
+    ...inspo.map((e) => ({ kind: "inspo" as const, entry: e })),
   ].sort((a, b) => {
     if (sortMode === "added") {
       return new Date(b.entry.created_at).getTime() - new Date(a.entry.created_at).getTime();
@@ -1809,7 +1808,7 @@ function JournalView({
             <span className="text-xs uppercase tracking-widest opacity-40 w-full mb-1" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
               What are you adding?
             </span>
-            {KIND_SECTIONS.filter((s) => isPro || !s.pro).map((s) => (
+            {KIND_SECTIONS.map((s) => (
               <button
                 key={s.kind}
                 onClick={() => handleCreate(s.kind)}
@@ -2092,6 +2091,7 @@ export function PhotographerPlanner({
   initialEdits,
   initialContent,
   initialInspo,
+  initialTab = "shoots",
 }: {
   userId: string;
   isPro: boolean;
@@ -2100,9 +2100,19 @@ export function PhotographerPlanner({
   initialEdits: PlannerEdit[];
   initialContent: PlannerContent[];
   initialInspo: PlannerInspo[];
+  initialTab?: string;
 }) {
   const [viewMode, setViewMode] = useState<"tabs" | "journal" | "calendar">("tabs");
-  const [activeTab, setActiveTab] = useState<Tab>("shoots");
+  const [activeTab, setActiveTabState] = useState<Tab>(
+    TABS.some((t) => t.id === initialTab) ? (initialTab as Tab) : "shoots"
+  );
+  // Keep ?tab= in the address bar so the Studio nav highlights the right phase and links work.
+  function setActiveTab(tab: Tab) {
+    setActiveTabState(tab);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", tab);
+    window.history.replaceState(null, "", url);
+  }
   const [shoots, setShoots] = useState<PlannerShoot[]>(initialShoots);
   const [bookings, setBookings] = useState<PlannerBooking[]>(initialBookings);
   const [edits, setEdits] = useState<PlannerEdit[]>(initialEdits);
@@ -2231,7 +2241,6 @@ export function PhotographerPlanner({
           <div className="grid grid-cols-3 sm:flex sm:flex-nowrap gap-1 mb-8 p-1" style={{ backgroundColor: "var(--sand)" }}>
             {TABS.map((tab) => {
               const active = activeTab === tab.id;
-              const locked = tab.pro && !isPro;
               return (
                 <button
                   key={tab.id}
@@ -2244,7 +2253,6 @@ export function PhotographerPlanner({
                   }}
                 >
                   {tab.label}
-                  {locked && <Lock size={10} style={{ opacity: 0.4 }} />}
                 </button>
               );
             })}
@@ -2254,16 +2262,28 @@ export function PhotographerPlanner({
             <ShootDaySection shoots={shoots} userId={userId} onChange={setShoots} />
           )}
           {activeTab === "bookings" && (
-            isPro ? <BookingsSection bookings={bookings} userId={userId} onChange={setBookings} onStatusChange={handleBookingStatusChange} /> : <ProGate />
+            <>
+              {!isPro && <FreeAllowance used={bookings.length} noun="bookings" />}
+              <BookingsSection bookings={bookings} userId={userId} onChange={setBookings} onStatusChange={handleBookingStatusChange} canAdd={isPro || bookings.length < FREE_PLANNER_LIMIT} />
+            </>
           )}
           {activeTab === "edits" && (
-            isPro ? <EditingSection edits={edits} userId={userId} onChange={setEdits} /> : <ProGate />
+            <>
+              {!isPro && <FreeAllowance used={edits.length} noun="galleries" />}
+              <EditingSection edits={edits} userId={userId} onChange={setEdits} canAdd={isPro || edits.length < FREE_PLANNER_LIMIT} />
+            </>
           )}
           {activeTab === "content" && (
-            isPro ? <ContentSection content={content} userId={userId} onChange={setContent} /> : <ProGate />
+            <>
+              {!isPro && <FreeAllowance used={content.length} noun="content plans" />}
+              <ContentSection content={content} userId={userId} onChange={setContent} canAdd={isPro || content.length < FREE_PLANNER_LIMIT} />
+            </>
           )}
           {activeTab === "inspo" && (
-            isPro ? <InspoSection inspo={inspo} userId={userId} onChange={setInspo} /> : <ProGate />
+            <>
+              {!isPro && <FreeAllowance used={inspo.length} noun="inspo boards" />}
+              <InspoSection inspo={inspo} userId={userId} onChange={setInspo} canAdd={isPro || inspo.length < FREE_PLANNER_LIMIT} />
+            </>
           )}
         </>
       )}

@@ -1,18 +1,19 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase";
 import { Logo } from "@/components/logo";
 import type { UserProfile } from "@/types/pricing";
+import { STUDIO_OVERVIEW, STUDIO_PHASES, isToolActive } from "@/lib/studio-phases";
 
-const navItems = [
-  { href: "/studio/calculator", label: "Calculator" },
-  { href: "/studio/sessions", label: "Sessions" },
+// Phone bottom bar: home + the tools used most per client; everything else under More.
+const bottomItems = [
+  { href: "/studio", label: "Home" },
   { href: "/studio/quotes", label: "Proposals" },
   { href: "/studio/contracts", label: "Contracts" },
   { href: "/studio/invoices", label: "Invoices" },
-  { href: "/studio/planner", label: "Planner" },
 ];
 
 const pageTitles: Record<string, string> = {
@@ -22,6 +23,11 @@ const pageTitles: Record<string, string> = {
   "/studio/invoices": "Invoices",
   "/studio/contracts": "Contracts",
   "/studio/planner": "Planner",
+  "/studio/upgrade": "Upgrade",
+  "/studio/guides": "Guides",
+  "/studio/deposits": "Deposits",
+  "/studio/delivery": "Delivery",
+  "/studio/contracts/templates": "Contract Templates",
   "/studio/settings": "Settings",
   "/studio": "The Studio",
 };
@@ -29,6 +35,7 @@ const pageTitles: Record<string, string> = {
 export function PricingNav({ profile }: { profile: UserProfile | null }) {
   const pathname = usePathname();
   const router = useRouter();
+  const tab = useSearchParams().get("tab");
 
   async function signOut() {
     const supabase = createClient();
@@ -38,6 +45,10 @@ export function PricingNav({ profile }: { profile: UserProfile | null }) {
   }
 
   const pageTitle = pageTitles[pathname] ?? "The Studio";
+  const [moreOpen, setMoreOpen] = useState(false);
+  const isActive = (href: string) =>
+    href === "/studio" ? pathname === href : href === "/studio/planner" ? pathname === href && !tab : isToolActive(href, pathname, tab);
+  const moreActive = !bottomItems.some((i) => isActive(i.href));
 
   return (
     <>
@@ -86,30 +97,59 @@ export function PricingNav({ profile }: { profile: UserProfile | null }) {
           </Link>
         </div>
 
-        <div className="flex flex-col gap-1 flex-1">
-          <p
-            className="text-xs uppercase tracking-widest opacity-30 mb-3 px-3"
-            style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}
+        <nav className="flex flex-col gap-6 flex-1" aria-label="Studio tools">
+          <Link
+            href="/studio"
+            className="px-3 py-2 text-sm rounded-sm transition-colors"
+            style={{
+              fontFamily: "var(--font-body)",
+              color: pathname === "/studio" ? "var(--cream)" : "rgba(255,255,255,0.45)",
+              backgroundColor: pathname === "/studio" ? "rgba(255,255,255,0.1)" : "transparent",
+            }}
           >
-            Tools
-          </p>
-          {navItems.map((item) => {
-            const active = pathname === item.href;
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className="px-3 py-2 text-sm rounded-sm transition-colors"
-                style={{
-                  fontFamily: "var(--font-body)",
-                  color: active ? "var(--cream)" : "rgba(255,255,255,0.45)",
-                  backgroundColor: active ? "rgba(255,255,255,0.1)" : "transparent",
-                }}
+            Studio home
+          </Link>
+          {STUDIO_OVERVIEW.map((item) => (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="-mt-5 px-3 py-2 text-sm rounded-sm transition-colors"
+              style={{
+                fontFamily: "var(--font-body)",
+                color: isActive(item.href) ? "var(--cream)" : "rgba(255,255,255,0.45)",
+                backgroundColor: isActive(item.href) ? "rgba(255,255,255,0.1)" : "transparent",
+              }}
+            >
+              {item.label}
+            </Link>
+          ))}
+          {STUDIO_PHASES.map((group) => (
+            <div key={group.id} className="flex flex-col gap-1">
+              <p
+                className="text-xs uppercase tracking-widest opacity-30 mb-2 px-3"
+                style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}
               >
-                {item.label}
-              </Link>
-            );
-          })}
+                {group.label}
+              </p>
+              {group.tools.map((item) => {
+                const active = isActive(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className="px-3 py-2 text-sm rounded-sm transition-colors"
+                    style={{
+                      fontFamily: "var(--font-body)",
+                      color: active ? "var(--cream)" : "rgba(255,255,255,0.45)",
+                      backgroundColor: active ? "rgba(255,255,255,0.1)" : "transparent",
+                    }}
+                  >
+                    {item.label}
+                  </Link>
+                );
+              })}
+            </div>
+          ))}
           <Link
             href="/studio/settings"
             className="px-3 py-2 text-sm rounded-sm transition-colors"
@@ -121,7 +161,7 @@ export function PricingNav({ profile }: { profile: UserProfile | null }) {
           >
             Settings
           </Link>
-        </div>
+        </nav>
 
         <div className="flex flex-col gap-4">
           {profile?.tier === "pro" ? (
@@ -162,7 +202,7 @@ export function PricingNav({ profile }: { profile: UserProfile | null }) {
                 className="text-xs leading-relaxed opacity-60"
                 style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}
               >
-                Upgrade for unlimited sessions, quote history &amp; exports.
+                Upgrade for unlimited proposals, contracts, invoices &amp; guides.
               </p>
               <Link
                 href="/studio/upgrade"
@@ -183,36 +223,78 @@ export function PricingNav({ profile }: { profile: UserProfile | null }) {
         </div>
       </aside>
 
+      {/* More sheet — mobile */}
+      {moreOpen && (
+        <div className="md:hidden fixed inset-0 z-50 flex flex-col justify-end" role="dialog" aria-label="More tools">
+          <button className="absolute inset-0 bg-black/40" aria-label="Close" onClick={() => setMoreOpen(false)} />
+          <div className="relative flex flex-col gap-1 px-4 pt-4 pb-24" style={{ backgroundColor: "var(--charcoal)" }}>
+            {[{ label: "", tools: STUDIO_OVERVIEW }, ...STUDIO_PHASES.map((g) => ({ label: g.label, tools: g.tools })), { label: " ", tools: [{ href: "/studio/settings", label: "Settings" }] }].map((group) => (
+              <div key={group.label || "overview"} className="flex flex-col">
+                {group.label.trim() && (
+                  <p className="text-[10px] uppercase tracking-widest opacity-30 px-3 pt-3 pb-1" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+                    {group.label}
+                  </p>
+                )}
+                <div className="grid grid-cols-2">
+                  {group.tools.map((item) => (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      onClick={() => setMoreOpen(false)}
+                      className="px-3 py-2.5 text-sm rounded-sm"
+                      style={{
+                        fontFamily: "var(--font-body)",
+                        color: isActive(item.href) ? "var(--cream)" : "rgba(255,255,255,0.6)",
+                        backgroundColor: isActive(item.href) ? "rgba(255,255,255,0.1)" : "transparent",
+                      }}
+                    >
+                      {item.label}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+            {profile?.tier !== "pro" && (
+              <Link
+                href="/studio/upgrade"
+                onClick={() => setMoreOpen(false)}
+                className="mt-2 px-3 py-3 text-xs uppercase tracking-widest text-center"
+                style={{ fontFamily: "var(--font-body)", color: "var(--cream)", backgroundColor: "var(--clay)" }}
+              >
+                Upgrade
+              </Link>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Bottom nav — mobile */}
       <nav
-        className="md:hidden fixed bottom-0 left-0 right-0 flex items-center justify-around py-4 px-4 z-40"
+        className="md:hidden fixed bottom-0 left-0 right-0 flex items-center justify-around py-4 px-4 z-50"
         style={{ backgroundColor: "var(--charcoal)" }}
       >
-        {navItems.map((item) => {
-          const active = pathname === item.href;
+        {bottomItems.map((item) => {
+          const active = isActive(item.href);
           return (
             <Link
               key={item.href}
               href={item.href}
+              onClick={() => setMoreOpen(false)}
               className="flex flex-col items-center"
-              style={{
-                fontFamily: "var(--font-body)",
-                color: active ? "var(--cream)" : "rgba(255,255,255,0.4)",
-              }}
+              style={{ fontFamily: "var(--font-body)", color: active ? "var(--cream)" : "rgba(255,255,255,0.4)" }}
             >
               <span className="text-xs uppercase tracking-wider">{item.label}</span>
             </Link>
           );
         })}
-        {profile?.tier !== "pro" && (
-          <Link
-            href="/studio/upgrade"
-            className="flex flex-col items-center px-3 py-1 rounded-sm"
-            style={{ fontFamily: "var(--font-body)", color: "var(--cream)", backgroundColor: "var(--clay)" }}
-          >
-            <span className="text-xs uppercase tracking-wider">Upgrade</span>
-          </Link>
-        )}
+        <button
+          onClick={() => setMoreOpen((o) => !o)}
+          aria-expanded={moreOpen}
+          className="flex flex-col items-center"
+          style={{ fontFamily: "var(--font-body)", color: moreOpen || moreActive ? "var(--cream)" : "rgba(255,255,255,0.4)" }}
+        >
+          <span className="text-xs uppercase tracking-wider">More</span>
+        </button>
       </nav>
     </>
   );

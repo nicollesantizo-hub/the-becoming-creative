@@ -7,7 +7,8 @@ export const metadata = {
   description: "Plan your shoots, track bookings, manage editing workflow, and schedule content — all in one place.",
 };
 
-export default async function PlannerPage() {
+export default async function PlannerPage({ searchParams }: { searchParams: Promise<{ tab?: string }> }) {
+  const { tab } = await searchParams;
   const supabase = await createClient();
   const {
     data: { user },
@@ -57,6 +58,7 @@ export default async function PlannerPage() {
       <PhotographerPlanner
         userId={user.id}
         isPro={isPro}
+        initialTab={tab}
         initialShoots={shoots ?? []}
         initialBookings={bookings ?? []}
         initialEdits={edits ?? []}

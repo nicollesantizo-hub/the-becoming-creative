@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Logo } from "@/components/logo";
-import { DeliveryEstimator } from "./delivery-estimator";
+import { DeliveryEstimator } from "@/components/delivery-estimator";
 
 export const metadata = {
   title: "Gallery Delivery Estimator — The Becoming Creative",

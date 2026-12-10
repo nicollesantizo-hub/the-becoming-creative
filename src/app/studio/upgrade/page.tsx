@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { FREE_MONTHLY_LIMITS, PRO_FEATURES } from "@/lib/plan";
+import { FREE_GUIDE_LIMIT, FREE_MONTHLY_LIMITS, FREE_PLANNER_LIMIT, PRO_FEATURES } from "@/lib/plan";
 
 const FREE_FEATURES = [
   "Cost of doing business calculator",
@@ -11,7 +11,9 @@ const FREE_FEATURES = [
   `${FREE_MONTHLY_LIMITS.quotes} proposals a month, with a share link`,
   `${FREE_MONTHLY_LIMITS.contracts} contracts a month, signed in the browser`,
   `${FREE_MONTHLY_LIMITS.invoices} invoices a month`,
-  "Planner: Shoot Day",
+  "Deposit tracking",
+  `${FREE_GUIDE_LIMIT} client guides, with 4 starters`,
+  `Planner: Shoot Day, plus ${FREE_PLANNER_LIMIT} each of bookings, galleries, content and inspo`,
 ];
 
 const MONTHLY_PRICE_ID = "price_1TV6M7GEeCINMO292iKYGVP5";

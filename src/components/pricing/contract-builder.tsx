@@ -834,6 +834,15 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
                 Create invoice →
               </a>
             )}
+            {editingId && status === "signed" && (
+              <a
+                href="/studio/guides"
+                className="px-6 py-3 text-sm uppercase tracking-widest transition-opacity hover:opacity-80 border"
+                style={{ borderColor: "var(--clay)", color: "var(--clay)", fontFamily: "var(--font-body)", letterSpacing: "0.15em" }}
+              >
+                Send their guide →
+              </a>
+            )}
             {shareToken && (
               <button
                 onClick={() => copyLink(shareToken)}
@@ -943,6 +952,15 @@ export function ContractBuilder({ savedContracts, savedTemplates, userId, isPro,
                     >
                       Invoice →
                     </a>
+                    {c.status === "signed" && (
+                      <a
+                        href="/studio/guides"
+                        className="text-xs uppercase tracking-wider transition-opacity hover:opacity-80"
+                        style={{ color: "var(--clay)", fontFamily: "var(--font-body)" }}
+                      >
+                        Guide →
+                      </a>
+                    )}
                     {c.share_token && (
                       <button
                         onClick={() => copyLink(c.share_token!)}
