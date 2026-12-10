@@ -1,4 +1,4 @@
-// A tiny "stored" (uncompressed) ZIP writer: JPEGs don't compress further anyway,
+// A tiny "stored" (uncompressed) ZIP writer: PNGs are already compressed,
 // and this keeps the export free of extra dependencies.
 
 const TABLE = (() => {

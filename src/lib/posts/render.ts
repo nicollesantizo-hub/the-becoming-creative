@@ -1,7 +1,7 @@
 // Draws a slide onto a canvas. The same function paints the editor preview, the slide
 // thumbnails and the exported files, so what you see is exactly what you post.
 
-import { FORMATS, THEMES, type Frame, type Post, type Slide, type Theme } from "./types";
+import { FORMATS, logoOf, themeOf, type Frame, type Post, type Slide, type Theme } from "./types";
 import type { TypeFaces } from "./fonts";
 
 export interface Box {
@@ -21,6 +21,8 @@ export interface Assets {
   faces: TypeFaces;
   photo: (id: string, bw: boolean) => PhotoAsset | null;
   signature: (color: string) => PhotoAsset | null;
+  // color null = the logo's own colors
+  logo: (color: string | null) => PhotoAsset | null;
 }
 
 export interface PaintOptions {
@@ -326,18 +328,65 @@ function paintPhoto(ctx: CanvasRenderingContext2D, box: Box, frame: Frame, asset
   ctx.restore();
 }
 
+export function logoShownOn(post: Post, index: number) {
+  const l = logoOf(post);
+  if (post.slides[index]?.hideLogo) return false;
+  if (l.show === "all") return true;
+  if (l.show === "cover") return index === 0;
+  if (l.show === "last") return index === post.slides.length - 1;
+  return false;
+}
+
+function paintLogo(ctx: CanvasRenderingContext2D, post: Post, index: number, assets: Assets, theme: Theme, s: number): Box | null {
+  if (!logoShownOn(post, index)) return null;
+  const l = logoOf(post);
+  const slide = post.slides[index];
+  const bleed = isBleed(slide);
+  const pause = slide.layout === "quote";
+  const color =
+    l.tone === "original" ? null
+    : l.tone === "light" ? "#faf8f4"
+    : l.tone === "dark" ? theme.ink
+    : bleed ? "#faf8f4" : pause ? theme.pauseInk : theme.ink;
+  const a = assets.logo(color);
+  if (!a) return null;
+  const { W, H } = dims(post);
+  // On a page the logo lives in the margin band (or the footer row); on photos it floats.
+  const top = l.corner === "tl" || l.corner === "tr";
+  const maxW = l.size;
+  const maxH = bleed ? l.size * 0.5 : Math.min(46, l.size * 0.45);
+  const k = Math.min(maxW / a.w, maxH / a.h);
+  const w = a.w * k;
+  const h = a.h * k;
+  const inset = bleed ? 56 : M;
+  const x = l.corner === "tl" || l.corner === "bl" ? inset : l.corner === "bc" ? (W - w) / 2 : W - inset - w;
+  let y: number;
+  if (bleed) y = top ? inset : H - inset - h;
+  else if (top) y = (M - h) / 2;
+  else y = (post.numbers ? H - 62 : H - M / 2) - h / 2;
+  ctx.save();
+  ctx.globalAlpha = l.opacity;
+  if (bleed && color) {
+    ctx.shadowColor = "rgba(0,0,0,0.3)";
+    ctx.shadowBlur = 12 * s;
+  }
+  ctx.drawImage(a.src, x, y, w, h);
+  ctx.restore();
+  return { x, y, w, h };
+}
+
 export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: number, assets: Assets, opts: PaintOptions) {
   const slide = post.slides[index];
   if (!slide) return;
   const { W, H } = dims(post);
-  const theme = THEMES[post.theme];
+  const theme = themeOf(post);
   const f = assets.faces;
   const dark = slide.layout === "quote";
   const s = opts.scale;
 
   ctx.save();
   ctx.setTransform(s, 0, 0, s, 0, 0);
-  ctx.fillStyle = dark ? theme.ink : theme.bg;
+  ctx.fillStyle = dark ? theme.pause : theme.bg;
   ctx.fillRect(0, 0, W, H);
 
   const aspect = (i: number) => {
@@ -396,7 +445,7 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
     }
     case "quote": {
       if (slide.heading.trim()) {
-        paintColumn(ctx, [display(slide.heading, 58, theme.bg, 0, true, 1.25)], { x: 130, y: c.y, w: W - 260, h: c.h }, "center", "middle");
+        paintColumn(ctx, [display(slide.heading, 58, theme.pauseInk, 0, true, 1.25)], { x: 130, y: c.y, w: W - 260, h: c.h }, "center", "middle");
       }
       break;
     }
@@ -410,6 +459,11 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
     }
   }
 
+  // Logo, then the page number beside it (never underneath).
+  const logoBox = paintLogo(ctx, post, index, assets, theme, s);
+  let numberRight = W - M;
+  if (logoBox && logoBox.x + logoBox.w > W - M - 160 && logoBox.y > H / 2) numberRight = logoBox.x - 28;
+
   // Page number.
   if (post.numbers && post.slides.length > 1) {
     const label = `${String(index + 1).padStart(2, "0")} / ${String(post.slides.length).padStart(2, "0")}`;
@@ -419,15 +473,15 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
       ctx.fillStyle = "rgba(250,248,244,0.9)";
       ctx.shadowColor = "rgba(0,0,0,0.35)";
       ctx.shadowBlur = 10 * s;
-      spaced(ctx, label, W - M, H - 56, 4.5);
+      spaced(ctx, label, numberRight, H - 56, 4.5);
       ctx.restore();
     } else {
-      ctx.fillStyle = dark ? theme.bg : theme.rule;
+      ctx.fillStyle = dark ? theme.pauseInk : theme.rule;
       ctx.globalAlpha = dark ? 0.25 : 1;
       ctx.fillRect(M, H - 98, W - 2 * M, 1);
       ctx.globalAlpha = dark ? 0.7 : 1;
-      ctx.fillStyle = dark ? theme.bg : theme.soft;
-      spaced(ctx, label, W - M, H - 56, 4.5);
+      ctx.fillStyle = dark ? theme.pauseInk : theme.soft;
+      spaced(ctx, label, numberRight, H - 56, 4.5);
       ctx.globalAlpha = 1;
     }
   }

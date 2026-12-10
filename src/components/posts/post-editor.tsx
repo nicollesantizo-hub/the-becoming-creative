@@ -4,14 +4,16 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore, type CS
 import { ArrowLeft, ArrowRight, Copy, Download, ImagePlus, Lock, Plus, Share, Trash2, Undo2, Wand2, X } from "lucide-react";
 import { ProTag } from "@/components/pricing/plan-note";
 import { TYPE_FACES, loadFaces } from "@/lib/posts/fonts";
-import { cleanHandwriting, exportCanvas, monochrome, preparePhoto, tint } from "@/lib/posts/images";
+import { cleanHandwriting, exportCanvas, monochrome, prepareLogo, preparePhoto, tint } from "@/lib/posts/images";
 import { dims, hitFrame, paintSlide, photoBoxes, placement, type Assets } from "@/lib/posts/render";
-import { deletePhoto, getSignature, photosFor, savePhoto, savePost, setSignature } from "@/lib/posts/store";
+import { deletePhoto, getLogo, getSignature, photosFor, savePhoto, savePost, setLogo, setSignature } from "@/lib/posts/store";
 import {
-  FORMATS, LAYOUTS, MAX_SLIDES, THEMES, TYPE_LABELS, emptyFrame, newSlide, now, uid, withLayout,
-  type FormatId, type LayoutId, type Post, type ThemeId, type TypeId,
+  FORMATS, LAYOUTS, MAX_SLIDES, TYPE_LABELS, colorsOf, logoOf, emptyFrame, newSlide, now, uid, withLayout,
+  type FormatId, type LayoutId, type Post, type TypeId,
 } from "@/lib/posts/types";
 import { makeZip } from "@/lib/posts/zip";
+import { ColorPanel } from "./color-panel";
+import { LogoPanel } from "./logo-panel";
 import { SlideCanvas } from "./slide-canvas";
 
 const ink = "var(--charcoal)";
@@ -32,6 +34,7 @@ interface PhotoMeta {
 interface Props {
   initial: Post;
   isPro: boolean;
+  studioLogoUrl: string | null;
   onSaved: (p: Post) => void;
   onSaveTemplate: (p: Post) => void;
   onClose: () => void;
@@ -43,7 +46,7 @@ function useCanShareFiles() {
     noop,
     () => {
       try {
-        return !!navigator.canShare?.({ files: [new File([""], "a.jpg", { type: "image/jpeg" })] });
+        return !!navigator.canShare?.({ files: [new File([""], "a.png", { type: "image/png" })] });
       } catch {
         return false;
       }
@@ -52,7 +55,7 @@ function useCanShareFiles() {
   );
 }
 
-export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }: Props) {
+export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTemplate, onClose }: Props) {
   const [post, setPost] = useState(initial);
   const [photos, setPhotos] = useState<PhotoMeta[]>([]);
   const [loading, setLoading] = useState(true);
@@ -64,6 +67,7 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
   const [busy, setBusy] = useState("");
   const [notice, setNotice] = useState("");
   const [sigUrl, setSigUrl] = useState<string | null>(null);
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
   const [wrapW, setWrapW] = useState(0);
   const [maxH, setMaxH] = useState(800);
   const [canUndo, setCanUndo] = useState(false);
@@ -74,6 +78,8 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const cache = useRef(new Map<string, { bmp: ImageBitmap; bw: HTMLCanvasElement | null }>());
   const sig = useRef<{ bmp: ImageBitmap; tints: Map<string, HTMLCanvasElement> } | null>(null);
+  const logo = useRef<{ bmp: ImageBitmap; tints: Map<string, HTMLCanvasElement> } | null>(null);
+  const logoFileRef = useRef<HTMLInputElement>(null);
   const urls = useRef<string[]>([]);
   const wrapRef = useRef<HTMLDivElement>(null);
   const previewRef = useRef<HTMLCanvasElement>(null);
@@ -110,6 +116,13 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
         const u = URL.createObjectURL(s);
         made.push(u);
         if (live) setSigUrl(u);
+      }
+      const lg = await getLogo();
+      if (lg) {
+        logo.current = { bmp: await createImageBitmap(lg), tints: new Map() };
+        const u = URL.createObjectURL(lg);
+        made.push(u);
+        if (live) setLogoUrl(u);
       }
       if (!live) return;
       setPhotos(metas);
@@ -159,6 +172,17 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
         if (!t) {
           t = tint(s.bmp, color);
           s.tints.set(color, t);
+        }
+        return { src: t, w: t.width, h: t.height };
+      },
+      logo: (color) => {
+        const l = logo.current;
+        if (!l) return null;
+        if (!color) return { src: l.bmp, w: l.bmp.width, h: l.bmp.height };
+        let t = l.tints.get(color);
+        if (!t) {
+          t = tint(l.bmp, color);
+          l.tints.set(color, t);
         }
         return { src: t, w: t.width, h: t.height };
       },
@@ -374,6 +398,13 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
     }),
   );
 
+  // Photos on slides speak for the session; if none are placed yet, use them all.
+  function sessionSources(): CanvasImageSource[] {
+    const placed = [...usage.keys()];
+    const ids = placed.length >= 3 ? placed : photos.map((p) => p.id);
+    return ids.map((id) => cache.current.get(id)?.bmp).filter((b): b is ImageBitmap => !!b);
+  }
+
   // ---------- framing on the preview ----------
 
   function aspectFor(i: number) {
@@ -479,11 +510,59 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
     setVersion((v) => v + 1);
   }
 
+  // ---------- logo ----------
+
+  async function storeLogo(blob: Blob) {
+    const png = await prepareLogo(blob);
+    await setLogo(png);
+    logo.current = { bmp: await createImageBitmap(png), tints: new Map() };
+    const u = URL.createObjectURL(png);
+    urls.current.push(u);
+    setLogoUrl(u);
+    setVersion((v) => v + 1);
+    // First logo: show it on the last slide so it's seen right away.
+    if (logoOf(postRef.current).show === "off") {
+      change((p) => void (p.logo = { ...logoOf(p), show: "last" }));
+      goTo(post.slides.length - 1);
+    }
+  }
+
+  async function addLogo(file: File) {
+    setBusy("Preparing your logo…");
+    try {
+      await storeLogo(file);
+    } catch {
+      setNotice("That logo couldn't open here. Try a PNG or JPG.");
+    }
+    setBusy("");
+  }
+
+  async function useStudioLogo() {
+    if (!studioLogoUrl) return;
+    setBusy("Bringing in your Studio logo…");
+    try {
+      const res = await fetch(studioLogoUrl);
+      if (!res.ok) throw new Error();
+      await storeLogo(await res.blob());
+    } catch {
+      setNotice("Couldn't load your Studio logo. Download it and add it here instead.");
+    }
+    setBusy("");
+  }
+
+  async function removeLogo() {
+    if (!confirm("Remove your logo from the Post Maker?")) return;
+    await setLogo(null);
+    logo.current = null;
+    setLogoUrl(null);
+    setVersion((v) => v + 1);
+  }
+
   // ---------- export ----------
 
   const emptyFrames = post.slides.reduce((n, s) => n + s.frames.filter((f) => !f.photoId).length, 0);
   const fileBase = (post.title.trim() || "post").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "post";
-  const fileName = (i: number) => `${fileBase}-${String(i + 1).padStart(2, "0")}.jpg`;
+  const fileName = (i: number) => `${fileBase}-${String(i + 1).padStart(2, "0")}.png`;
 
   async function renderSlide(i: number) {
     const c = document.createElement("canvas");
@@ -518,10 +597,16 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
       }
       if (mode === "share") {
         setBusy("");
-        await navigator.share({ files: files.map((f) => new File([f.blob], f.name, { type: "image/jpeg" })) });
+        await navigator.share({ files: files.map((f) => new File([f.blob], f.name, { type: "image/png" })) });
       } else {
         setBusy("Bundling…");
-        download(files.length === 1 ? files[0].blob : await makeZip(files), files.length === 1 ? files[0].name : `${fileBase}.zip`);
+        const single = files.length === 1;
+        download(single ? files[0].blob : await makeZip(files), single ? files[0].name : `${fileBase}.zip`);
+        setNotice(
+          single
+            ? `Saved ${files[0].name} to your downloads.`
+            : `Saved ${fileBase}.zip to your downloads: ${files.length} PNGs, numbered in posting order.`,
+        );
       }
     } catch (err) {
       if ((err as Error)?.name !== "AbortError") setNotice("Export didn't finish. Try again?");
@@ -622,7 +707,7 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
         <div className="order-1 lg:order-2 flex flex-col items-center gap-3 min-w-0">
           <div ref={wrapRef} className="w-full flex justify-center">
             {loading ? (
-              <div style={{ width: previewW || 300, height: ((previewW || 300) * H) / W, backgroundColor: THEMES[post.theme].bg }} />
+              <div style={{ width: previewW || 300, height: ((previewW || 300) * H) / W, backgroundColor: colorsOf(post).bg }} />
             ) : (
               <SlideCanvas
                 canvasRef={previewRef}
@@ -651,6 +736,9 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
             <Toggle checked={thirds} onChange={setThirds}>Thirds</Toggle>
             {firstSlide && (
               <Toggle checked={gridCrop} onChange={setGridCrop}>Profile grid crop</Toggle>
+            )}
+            {logoUrl && logoOf(post).show === "all" && (
+              <Toggle checked={!slide.hideLogo} onChange={(v) => change((p) => void (p.slides[cur].hideLogo = !v))}>Logo on this slide</Toggle>
             )}
           </div>
           <div className="flex items-center gap-2">
@@ -755,24 +843,24 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
                 value={post.format}
                 onChange={(v) => change((p) => void (p.format = v))}
               />
-              <div className="flex gap-2">
-                {(Object.keys(THEMES) as ThemeId[]).map((id) => (
-                  <button
-                    key={id}
-                    onClick={() => change((p) => void (p.theme = id))}
-                    className="flex flex-col items-center gap-1"
-                    aria-pressed={post.theme === id}
-                  >
-                    <span
-                      className="w-10 h-10 border flex items-center justify-center text-sm"
-                      style={{ backgroundColor: THEMES[id].bg, color: THEMES[id].ink, borderColor: post.theme === id ? "var(--ink)" : "var(--border)", outline: post.theme === id ? "1px solid var(--ink)" : "none", fontFamily: "serif" }}
-                    >
-                      Aa
-                    </span>
-                    <span className="text-[10px] opacity-60" style={{ fontFamily: body, color: ink }}>{THEMES[id].label}</span>
-                  </button>
-                ))}
-              </div>
+              <ColorPanel
+                theme={post.theme}
+                colors={colorsOf(post)}
+                isPro={isPro}
+                hasPhotos={photos.length > 0}
+                onPreset={(id) => change((p) => void (p.theme = id))}
+                onStart={() => {
+                  history.current.push(postRef.current);
+                  setCanUndo(true);
+                }}
+                onColors={(c, record) =>
+                  change((p) => {
+                    p.theme = "custom";
+                    p.colors = c;
+                  }, record)
+                }
+                photoSources={sessionSources}
+              />
               <Choice
                 options={(Object.keys(TYPE_LABELS) as TypeId[]).map((id) => ({ id, label: TYPE_LABELS[id].label, title: TYPE_LABELS[id].hint }))}
                 value={post.type}
@@ -780,6 +868,23 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
               />
               <Toggle checked={post.numbers} onChange={(v) => change((p) => void (p.numbers = v))}>Page numbers</Toggle>
             </div>
+          </Section>
+
+          <Section title="Your logo">
+            <LogoPanel
+              logoUrl={logoUrl}
+              studioLogoUrl={studioLogoUrl}
+              settings={logoOf(post)}
+              isPro={isPro}
+              onPick={() => logoFileRef.current?.click()}
+              onUseStudio={useStudioLogo}
+              onRemove={removeLogo}
+              onStart={() => {
+                history.current.push(postRef.current);
+                setCanUndo(true);
+              }}
+              onChange={(patch, record) => change((p) => void (p.logo = { ...logoOf(p), ...patch }), record)}
+            />
           </Section>
 
           <Section title="Your handwriting">
@@ -886,6 +991,17 @@ export function PostEditor({ initial, isPro, onSaved, onSaveTemplate, onClose }:
         hidden
         onChange={(e) => {
           if (e.target.files) addFiles(e.target.files);
+          e.target.value = "";
+        }}
+      />
+      <input
+        ref={logoFileRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp,image/svg+xml"
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          if (f) addLogo(f);
           e.target.value = "";
         }}
       />

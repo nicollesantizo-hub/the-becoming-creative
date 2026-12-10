@@ -14,7 +14,7 @@ export default async function PostMakerPage() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) redirect("/auth/signin");
 
-  const { data: profile } = await supabase.from("profiles").select("tier").eq("id", user.id).single();
+  const { data: profile } = await supabase.from("profiles").select("tier, logo_url").eq("id", user.id).single();
   const isPro = profile?.tier === "pro";
 
   return (
@@ -28,7 +28,11 @@ export default async function PostMakerPage() {
       <p className="text-base opacity-50 mb-10 leading-relaxed max-w-lg" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}>
         Tell a session&apos;s story the way you saw it. Bring your photos, frame each one with care, add a few words of your own, and take it straight to Instagram.
       </p>
-      <PostMaker isPro={isPro} ownerTemplates={user.email === ADMIN_EMAIL ? AIDA_POST_TEMPLATES : []} />
+      <PostMaker
+        isPro={isPro}
+        ownerTemplates={user.email === ADMIN_EMAIL ? AIDA_POST_TEMPLATES : []}
+        studioLogoUrl={(profile?.logo_url as string | null) ?? null}
+      />
     </div>
   );
 }

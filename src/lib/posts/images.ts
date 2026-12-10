@@ -39,7 +39,7 @@ export async function preparePhoto(file: Blob) {
 }
 
 export function exportCanvas(c: HTMLCanvasElement) {
-  return toBlob(c, "image/jpeg", 0.95);
+  return toBlob(c, "image/png");
 }
 
 // Black & white by luminance. Done by hand because Safari's canvas has no filter support.
@@ -215,4 +215,60 @@ export function tint(src: ImageBitmap, color: string) {
   ctx.fillStyle = color;
   ctx.fillRect(0, 0, c.width, c.height);
   return c;
+}
+
+// A logo: keep transparency; if it arrives on a solid white background (a JPG, say),
+// clear the white so it can sit on photos. Trimmed to its edges.
+export async function prepareLogo(file: Blob): Promise<Blob> {
+  const bmp = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const src = scaled(bmp, 1200);
+  bmp.close();
+  const W = src.width;
+  const H = src.height;
+  const ctx = src.getContext("2d", { willReadFrequently: true })!;
+  const img = ctx.getImageData(0, 0, W, H);
+  const d = img.data;
+
+  let transparent = false;
+  for (let i = 3; i < d.length; i += 16) {
+    if (d[i] < 250) {
+      transparent = true;
+      break;
+    }
+  }
+  const corner = (x: number, y: number) => {
+    const i = (y * W + x) * 4;
+    return Math.min(d[i], d[i + 1], d[i + 2]);
+  };
+  const whiteBackground = !transparent && [corner(0, 0), corner(W - 1, 0), corner(0, H - 1), corner(W - 1, H - 1)].every((v) => v > 236);
+  if (whiteBackground) {
+    for (let i = 0; i < d.length; i += 4) {
+      // How far from white, in the strongest channel: soft edges stay soft.
+      const away = 255 - Math.min(d[i], d[i + 1], d[i + 2]);
+      const a = Math.min(1, Math.max(0, (away - 12) / 60));
+      if (a < 1) {
+        // Un-blend from white so edges don't keep a pale fringe.
+        for (let c = 0; c < 3; c++) d[i + c] = a > 0 ? Math.max(0, Math.min(255, (d[i + c] - 255 * (1 - a)) / a)) : 0;
+      }
+      d[i + 3] = Math.round(a * 255);
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+
+  // Trim empty edges.
+  let minX = W, minY = H, maxX = -1, maxY = -1;
+  for (let y = 0; y < H; y++) {
+    for (let x = 0; x < W; x++) {
+      if (d[(y * W + x) * 4 + 3] > 20) {
+        if (x < minX) minX = x;
+        if (x > maxX) maxX = x;
+        if (y < minY) minY = y;
+        if (y > maxY) maxY = y;
+      }
+    }
+  }
+  if (maxX < minX) throw new Error("That image looks empty");
+  const out = canvas(maxX - minX + 1, maxY - minY + 1);
+  out.getContext("2d")!.drawImage(src, minX, minY, out.width, out.height, 0, 0, out.width, out.height);
+  return toBlob(out, "image/png");
 }

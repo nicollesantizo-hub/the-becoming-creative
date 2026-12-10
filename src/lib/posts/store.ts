@@ -1,6 +1,7 @@
 // Posts and their photos live in this browser (IndexedDB), never on our servers.
 // Photos can be large and are the photographer's own work, so nothing is uploaded.
 
+import type { Palette } from "./color";
 import type { Post, PostTemplate } from "./types";
 
 export interface PhotoRecord {
@@ -108,4 +109,23 @@ export async function getTemplates(): Promise<PostTemplate[]> {
 
 export async function setTemplates(list: PostTemplate[]) {
   await done((await store("meta", "readwrite")).put(list, "templates"));
+}
+
+// Pro: palettes saved to reuse across posts.
+export async function getPalettes(): Promise<Palette[]> {
+  return ((await done((await store("meta", "readonly")).get("palettes"))) as Palette[] | undefined) ?? [];
+}
+
+export async function setPalettes(list: Palette[]) {
+  await done((await store("meta", "readwrite")).put(list, "palettes"));
+}
+
+export async function getLogo(): Promise<Blob | null> {
+  return ((await done((await store("meta", "readonly")).get("logo"))) as Blob | undefined) ?? null;
+}
+
+export async function setLogo(blob: Blob | null) {
+  const s = await store("meta", "readwrite");
+  if (blob) await done(s.put(blob, "logo"));
+  else await done(s.delete("logo"));
 }

@@ -17,9 +17,10 @@ interface Props {
   isPro: boolean;
   // Built-in templates for the site owner only (empty for everyone else).
   ownerTemplates: PostTemplate[];
+  studioLogoUrl: string | null;
 }
 
-export function PostMaker({ isPro, ownerTemplates }: Props) {
+export function PostMaker({ isPro, ownerTemplates, studioLogoUrl }: Props) {
   const [posts, setPosts] = useState<Post[] | null>(null);
   const [templates, setTemplates] = useState<PostTemplate[]>([]);
   const [open, setOpen] = useState<Post | null>(null);
@@ -93,6 +94,7 @@ export function PostMaker({ isPro, ownerTemplates }: Props) {
           key={open.id}
           initial={open}
           isPro={isPro}
+          studioLogoUrl={studioLogoUrl}
           onSaved={onSaved}
           onSaveTemplate={onSaveTemplate}
           onClose={() => setOpen(null)}

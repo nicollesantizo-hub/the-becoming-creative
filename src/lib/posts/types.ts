@@ -1,4 +1,6 @@
 // Post Maker: carousel posts built from a photographer's own session photos.
+import { bestOn, mix } from "./color";
+
 // Everything here is plain data so a post can be saved, copied into a template, and drawn
 // the same way on screen and in the exported files.
 
@@ -41,7 +43,7 @@ export function framesFor(layout: LayoutId) {
   return LAYOUTS.find((l) => l.id === layout)?.frames ?? 0;
 }
 
-export type ThemeId = "cream" | "paper" | "stone" | "moody";
+export type ThemeId = "cream" | "paper" | "stone" | "sand" | "sage" | "blush" | "moody" | "night" | "custom";
 
 export interface Theme {
   label: string;
@@ -51,14 +53,50 @@ export interface Theme {
   soft: string;
   rule: string;
   empty: string;
+  // The "Pause" page, and the words on it.
+  pause: string;
+  pauseInk: string;
 }
 
-export const THEMES: Record<ThemeId, Theme> = {
-  cream: { label: "Cream", bg: "#faf8f4", ink: "#3d2f1f", muted: "#5c4a36", soft: "#7a6550", rule: "#e3d9cb", empty: "#e8e0d4" },
-  paper: { label: "Paper", bg: "#ffffff", ink: "#161615", muted: "#3a3a38", soft: "#6b6b68", rule: "#e4e4e1", empty: "#ececea" },
-  stone: { label: "Stone", bg: "#ebe8e2", ink: "#2a2926", muted: "#4a4844", soft: "#6f6c66", rule: "#d5d1c9", empty: "#dbd7cf" },
-  moody: { label: "Moody", bg: "#1d1b19", ink: "#efe9df", muted: "#d3cabc", soft: "#a39a8c", rule: "#3b3733", empty: "#2c2926" },
+// The colors a photographer picks; everything else in a theme is drawn from these.
+export interface Colors {
+  bg: string;
+  ink: string;
+  pause: string;
+}
+
+export const PRESETS: Record<Exclude<ThemeId, "custom">, { label: string } & Colors> = {
+  cream: { label: "Cream", bg: "#faf8f4", ink: "#3d2f1f", pause: "#3d2f1f" },
+  paper: { label: "Paper", bg: "#ffffff", ink: "#161615", pause: "#161615" },
+  stone: { label: "Stone", bg: "#ebe8e2", ink: "#2a2926", pause: "#2a2926" },
+  sand: { label: "Sand", bg: "#f2eadd", ink: "#3b3026", pause: "#6b5641" },
+  sage: { label: "Sage", bg: "#eceee7", ink: "#2c352c", pause: "#3e4d3e" },
+  blush: { label: "Blush", bg: "#f7eeea", ink: "#45302b", pause: "#6e4a42" },
+  moody: { label: "Moody", bg: "#1d1b19", ink: "#efe9df", pause: "#efe9df" },
+  night: { label: "Night", bg: "#1a1f26", ink: "#e9e6df", pause: "#c9b99a" },
 };
+
+export function colorsOf(post: Pick<Post, "theme" | "colors">): Colors {
+  if (post.theme === "custom" && post.colors) return post.colors;
+  const p = PRESETS[post.theme === "custom" ? "cream" : post.theme] ?? PRESETS.cream;
+  return { bg: p.bg, ink: p.ink, pause: p.pause };
+}
+
+// A full theme from three colors: softer text, hairlines and empty frames are blends.
+export function themeOf(post: Pick<Post, "theme" | "colors">): Theme {
+  const { bg, ink, pause } = colorsOf(post);
+  return {
+    label: post.theme === "custom" ? "Your colors" : PRESETS[post.theme as Exclude<ThemeId, "custom">]?.label ?? "",
+    bg,
+    ink,
+    muted: mix(ink, bg, 0.16),
+    soft: mix(ink, bg, 0.4),
+    rule: mix(bg, ink, 0.12),
+    empty: mix(bg, ink, 0.09),
+    pause,
+    pauseInk: bestOn(pause, bg, ink),
+  };
+}
 
 export type TypeId = "classic" | "editorial" | "modern";
 
@@ -78,6 +116,27 @@ export interface Frame {
   bw: boolean;
 }
 
+// Where a photographer's logo goes. Free plans can sign the last slide; Pro anywhere.
+export type LogoShow = "off" | "cover" | "last" | "all";
+export type LogoCorner = "tl" | "tr" | "bl" | "bc" | "br";
+export type LogoTone = "original" | "auto" | "light" | "dark";
+
+export interface LogoSettings {
+  show: LogoShow;
+  corner: LogoCorner;
+  size: number; // largest width in px on a 1080-wide slide
+  tone: LogoTone;
+  opacity: number; // 0.2–1
+}
+
+export const DEFAULT_LOGO: LogoSettings = { show: "off", corner: "bl", size: 170, tone: "original", opacity: 1 };
+
+export const FREE_LOGO_SHOW: LogoShow[] = ["off", "last"];
+
+export function logoOf(post: Pick<Post, "logo">): LogoSettings {
+  return { ...DEFAULT_LOGO, ...(post.logo ?? {}) };
+}
+
 export type TextPlace = "top" | "middle" | "bottom";
 
 export interface Slide {
@@ -89,6 +148,7 @@ export interface Slide {
   place: TextPlace;
   tone: "light" | "dark";
   signature: boolean;
+  hideLogo?: boolean;
 }
 
 export interface Post {
@@ -96,6 +156,8 @@ export interface Post {
   title: string;
   format: FormatId;
   theme: ThemeId;
+  colors?: Colors;
+  logo?: LogoSettings;
   type: TypeId;
   numbers: boolean;
   slides: Slide[];
@@ -110,6 +172,7 @@ export interface PostTemplate {
   blurb: string;
   format: FormatId;
   theme: ThemeId;
+  colors?: Colors;
   type: TypeId;
   numbers: boolean;
   slides: Omit<Slide, "id">[];
@@ -164,6 +227,7 @@ export function postFromTemplate(t: PostTemplate, title: string): Post {
     title,
     format: t.format,
     theme: t.theme,
+    colors: t.colors ? { ...t.colors } : undefined,
     type: t.type,
     numbers: t.numbers,
     slides: t.slides.map((s) => ({ ...structuredClone(s), id: uid(), frames: s.frames.map(() => emptyFrame()) })),
@@ -179,6 +243,7 @@ export function templateFromPost(post: Post, label: string): PostTemplate {
     blurb: `${post.slides.length} slides`,
     format: post.format,
     theme: post.theme,
+    colors: post.colors ? { ...post.colors } : undefined,
     type: post.type,
     numbers: post.numbers,
     slides: post.slides.map((s) => {
