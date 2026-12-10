@@ -150,7 +150,7 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
     if (!el) return;
     const ro = new ResizeObserver(() => {
       setWrapW(el.clientWidth);
-      setMaxH(Math.max(360, window.innerHeight * 0.74));
+      setMaxH(Math.max(360, window.innerHeight * 0.66));
     });
     ro.observe(el);
     return () => ro.disconnect();
@@ -681,27 +681,74 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[112px_minmax(0,1fr)_320px]">
-        {/* Slides */}
-        <div className="order-2 lg:order-1 flex lg:flex-col gap-3 overflow-x-auto lg:overflow-y-auto lg:max-h-[80vh] pb-2 lg:pb-0 lg:pr-1">
-          {post.slides.map((s, i) => (
-            <button
-              key={s.id}
-              onClick={() => goTo(i)}
-              className="shrink-0 flex flex-col items-start gap-1"
-              aria-label={`Slide ${i + 1}`}
-              aria-current={i === cur}
-            >
-              <span className="block" style={{ outline: i === cur ? `2px solid ${accent}` : "1px solid var(--border)", outlineOffset: 2 }}>
-                <SlideCanvas post={post} index={i} width={96} assets={assets} version={version} />
-              </span>
-              <span className="text-[10px] tracking-widest opacity-45" style={{ fontFamily: body, color: ink }}>
-                {String(i + 1).padStart(2, "0")}
-              </span>
+      <div className="grid gap-6 lg:grid-cols-[200px_minmax(0,1fr)_300px] xl:grid-cols-[240px_minmax(0,1fr)_320px]">
+        {/* Photos */}
+        <section
+          className="order-2 lg:order-1 flex flex-col gap-3 lg:sticky lg:top-4 lg:self-start lg:max-h-[calc(100vh-2rem)] min-w-0"
+          onDragOver={(e) => e.preventDefault()}
+          onDrop={(e) => {
+            e.preventDefault();
+            if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
+          }}
+        >
+          <div className="flex flex-wrap lg:flex-col lg:items-stretch items-center gap-2">
+            <p className="mr-auto" style={labelStyle}>Your photos {photos.length > 0 && `· ${photos.length}`}</p>
+            <button onClick={() => fileRef.current?.click()} disabled={!!busy} className={btn + " justify-center"} style={{ color: ink, fontFamily: body, borderColor: "var(--border)" }}>
+              <ImagePlus className="w-3.5 h-3.5" /> Add photos
             </button>
-          ))}
-          <AddSlide onAdd={addSlide} disabled={post.slides.length >= MAX_SLIDES} />
-        </div>
+            {photos.length > 0 && emptyFrames > 0 && (
+              <button onClick={autofill} className={btn + " justify-center"} style={{ color: ink, fontFamily: body, borderColor: "var(--border)" }} title="Landscape frames get landscape photos, portrait frames get portrait ones">
+                <Wand2 className="w-3.5 h-3.5" /> Fill empty frames
+              </button>
+            )}
+          </div>
+          {photos.length === 0 ? (
+            <button
+              onClick={() => fileRef.current?.click()}
+              className="border border-dashed py-10 px-4 text-sm opacity-60 hover:opacity-90 leading-relaxed"
+              style={{ fontFamily: body, color: ink, borderColor: "var(--dust)" }}
+            >
+              {loading ? "Opening your photos…" : "Add the photos for this post, or drop them here."}
+            </button>
+          ) : (
+            <div className="flex gap-2 overflow-x-auto pb-1 lg:grid lg:grid-cols-2 lg:overflow-x-visible lg:overflow-y-auto lg:pb-0 lg:pr-1 min-h-0">
+              {photos.map((ph) => {
+                const on = usage.get(ph.id);
+                return (
+                  <div key={ph.id} className="relative group shrink-0 w-20 lg:w-auto">
+                    <button
+                      onClick={() => place(ph.id)}
+                      draggable
+                      onDragStart={(e) => e.dataTransfer.setData("text/x-photo-id", ph.id)}
+                      className="block w-full aspect-square overflow-hidden cursor-grab"
+                      style={{ outline: on ? "none" : "1px solid var(--border)", opacity: on ? 0.55 : 1 }}
+                      title={`${ph.name}: tap to place, or drag onto a frame`}
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={ph.thumbUrl} alt={ph.name} className="w-full h-full object-cover" draggable={false} />
+                    </button>
+                    {on && (
+                      <span className="absolute bottom-1 left-1 px-1.5 py-0.5 text-[10px] pointer-events-none" style={{ backgroundColor: "var(--ink)", color: "var(--paper)", fontFamily: body }}>
+                        {on.join(", ")}
+                      </span>
+                    )}
+                    <button
+                      onClick={() => removePhoto(ph.id)}
+                      aria-label={`Remove ${ph.name}`}
+                      className="absolute top-1 right-1 p-1 opacity-0 group-hover:opacity-100 focus:opacity-100"
+                      style={{ backgroundColor: "rgba(255,255,255,0.9)", color: ink }}
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+          <p className="text-[11px] opacity-40 leading-relaxed" style={{ fontFamily: body, color: ink }}>
+            Numbers show which slides a photo is on. Photos stay on this device.
+          </p>
+        </section>
 
         {/* Preview */}
         <div className="order-1 lg:order-2 flex flex-col items-center gap-3 min-w-0">
@@ -731,7 +778,7 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
           </div>
           <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 text-xs" style={{ fontFamily: body, color: ink }}>
             <span className="opacity-45">
-              {slide.frames.length ? "Tap a frame, then a photo below. Drag a chosen photo to reframe it." : layoutInfo.hint}
+              {slide.frames.length ? "Tap a frame, then a photo. Drag a chosen photo to reframe it." : layoutInfo.hint}
             </span>
             <Toggle checked={thirds} onChange={setThirds}>Thirds</Toggle>
             {firstSlide && (
@@ -750,7 +797,29 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
             <IconBtn label="Duplicate slide" onClick={duplicateSlide}><Copy className="w-4 h-4" /></IconBtn>
             <IconBtn label="Delete slide" onClick={removeSlide} disabled={post.slides.length <= 1}><Trash2 className="w-4 h-4" /></IconBtn>
           </div>
+          <div className="w-full flex items-start gap-3 pt-2">
+            <div className="flex-1 min-w-0 flex gap-3 overflow-x-auto pb-2">
+              {post.slides.map((s, i) => (
+                <button
+                  key={s.id}
+                  onClick={() => goTo(i)}
+                  className="shrink-0 flex flex-col items-start gap-1"
+                  aria-label={`Slide ${i + 1}`}
+                  aria-current={i === cur}
+                >
+                  <span className="block" style={{ outline: i === cur ? `2px solid ${accent}` : "1px solid var(--border)", outlineOffset: 2 }}>
+                    <SlideCanvas post={post} index={i} width={72} assets={assets} version={version} />
+                  </span>
+                  <span className="text-[10px] tracking-widest opacity-45" style={{ fontFamily: body, color: ink }}>
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                </button>
+              ))}
+            </div>
+            <AddSlide onAdd={addSlide} disabled={post.slides.length >= MAX_SLIDES} />
+          </div>
         </div>
+
 
         {/* Panel */}
         <div className="order-3 flex flex-col gap-7">
@@ -911,78 +980,6 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
         </div>
       </div>
 
-      {/* Photo tray */}
-      <section
-        className="flex flex-col gap-3 border-t pt-6"
-        style={{ borderColor: "var(--border)" }}
-        onDragOver={(e) => e.preventDefault()}
-        onDrop={(e) => {
-          e.preventDefault();
-          if (e.dataTransfer.files.length) addFiles(e.dataTransfer.files);
-        }}
-      >
-        <div className="flex flex-wrap items-center gap-3">
-          <p style={labelStyle}>Your photos {photos.length > 0 && `· ${photos.length}`}</p>
-          <span className="text-xs opacity-40 mr-auto" style={{ fontFamily: body, color: ink }}>
-            Numbers show which slides a photo is on.
-          </span>
-          {photos.length > 0 && emptyFrames > 0 && (
-            <button onClick={autofill} className={btn} style={{ color: ink, fontFamily: body, borderColor: "var(--border)" }} title="Landscape frames get landscape photos, portrait frames get portrait ones">
-              <Wand2 className="w-3.5 h-3.5" /> Fill empty frames
-            </button>
-          )}
-          <button onClick={() => fileRef.current?.click()} disabled={!!busy} className={btn} style={{ color: ink, fontFamily: body, borderColor: "var(--border)" }}>
-            <ImagePlus className="w-3.5 h-3.5" /> Add photos
-          </button>
-        </div>
-        {photos.length === 0 ? (
-          <button
-            onClick={() => fileRef.current?.click()}
-            className="border border-dashed py-12 text-sm opacity-60 hover:opacity-90"
-            style={{ fontFamily: body, color: ink, borderColor: "var(--dust)" }}
-          >
-            {loading ? "Opening your photos…" : "Add the photos for this post, or drop them here. Choose the ones that feel like the session."}
-          </button>
-        ) : (
-          <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 xl:grid-cols-10 gap-2">
-            {photos.map((ph) => {
-              const on = usage.get(ph.id);
-              return (
-                <div key={ph.id} className="relative group">
-                  <button
-                    onClick={() => place(ph.id)}
-                    draggable
-                    onDragStart={(e) => e.dataTransfer.setData("text/x-photo-id", ph.id)}
-                    className="block w-full aspect-square overflow-hidden"
-                    style={{ outline: on ? "none" : "1px solid var(--border)", opacity: on ? 0.55 : 1 }}
-                    title={ph.name}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img src={ph.thumbUrl} alt={ph.name} className="w-full h-full object-cover" draggable={false} />
-                  </button>
-                  {on && (
-                    <span className="absolute bottom-1 left-1 px-1.5 py-0.5 text-[10px] pointer-events-none" style={{ backgroundColor: "var(--ink)", color: "var(--paper)", fontFamily: body }}>
-                      {on.join(", ")}
-                    </span>
-                  )}
-                  <button
-                    onClick={() => removePhoto(ph.id)}
-                    aria-label={`Remove ${ph.name}`}
-                    className="absolute top-1 right-1 p-1 opacity-0 group-hover:opacity-100 focus:opacity-100"
-                    style={{ backgroundColor: "rgba(255,255,255,0.9)", color: ink }}
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                </div>
-              );
-            })}
-          </div>
-        )}
-        <p className="text-xs opacity-40" style={{ fontFamily: body, color: ink }}>
-          Photos stay on this device and are saved with this post in this browser.
-        </p>
-      </section>
-
       <input
         ref={fileRef}
         type="file"
@@ -1103,7 +1100,7 @@ function AddSlide({ onAdd, disabled }: { onAdd: (l: LayoutId) => void; disabled:
       <button
         onClick={() => setOpen((o) => !o)}
         disabled={disabled}
-        className="w-24 border border-dashed flex flex-col items-center justify-center gap-1 py-5 hover:opacity-70 disabled:opacity-30"
+        className="w-[72px] h-[90px] border border-dashed flex flex-col items-center justify-center gap-1 hover:opacity-70 disabled:opacity-30"
         style={{ borderColor: "var(--dust)", color: ink, fontFamily: body }}
         title={disabled ? "Instagram allows 20 slides" : "Add a slide after this one"}
       >
@@ -1111,7 +1108,7 @@ function AddSlide({ onAdd, disabled }: { onAdd: (l: LayoutId) => void; disabled:
         <span className="text-[10px] uppercase tracking-widest opacity-50">Slide</span>
       </button>
       {open && (
-        <div className="absolute z-20 left-0 lg:left-full lg:ml-2 bottom-full lg:bottom-auto lg:top-0 mb-2 lg:mb-0 w-48 border shadow-md py-1" style={{ backgroundColor: "white", borderColor: "var(--border)" }}>
+        <div className="absolute z-20 right-0 bottom-full mb-2 w-48 border shadow-md py-1" style={{ backgroundColor: "white", borderColor: "var(--border)" }}>
           {LAYOUTS.map((l) => (
             <button
               key={l.id}
