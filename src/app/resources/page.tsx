@@ -7,6 +7,14 @@ import { InstallBanner } from "@/components/install-banner";
 export const metadata = {
   title: "Resources — The Becoming Creative",
   description: "Tools, guides, and calculators built for working creatives.",
+  openGraph: {
+    title: "Resources — The Becoming Creative",
+    description: "Tools for working creatives: photographers and graphic designers.",
+    url: "https://thebecomingcreative.com/resources",
+    siteName: "The Becoming Creative",
+    type: "website",
+    images: [{ url: "/images/og-the-becoming-creative.jpg", width: 1200, height: 630, alt: "The Becoming Creative: You are not finished becoming." }],
+  },
 };
 
 export default function ResourcesPage() {

@@ -5,6 +5,14 @@ export const metadata = {
   title: "Mockup Studio — The Becoming Creative",
   description:
     "See your designs on tees, hoodies, totes, socks and more. Pick the blank and color, place your art, and lay out the listing before it goes up in your shop.",
+  openGraph: {
+    title: "Mockup Studio — The Becoming Creative",
+    description: "See your designs on tees, hoodies, totes, socks and more, then lay out the listing for your shop.",
+    url: "https://thebecomingcreative.com/resources/mockups",
+    siteName: "The Becoming Creative",
+    type: "website",
+    images: [{ url: "/images/mockup-studio-preview.jpg", width: 1500, height: 619, alt: "A tee, hoodie and tote printed with the same design in the Mockup Studio" }],
+  },
 };
 
 // The tool itself is a self-contained page in /public/tools so it can run fully in the browser:

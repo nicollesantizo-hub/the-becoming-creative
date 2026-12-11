@@ -40,6 +40,11 @@ export const metadata: Metadata = {
     url: "https://thebecomingcreative.com",
     siteName: "The Becoming Creative",
     type: "website",
+    images: [{ url: "/images/og-the-becoming-creative.jpg", width: 1200, height: 630, alt: "The Becoming Creative: You are not finished becoming." }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    images: ["/images/og-the-becoming-creative.jpg"],
   },
 };
 
