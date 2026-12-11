@@ -1,13 +1,26 @@
-import { Cormorant_Garamond, DM_Sans, Inter, Playfair_Display, Space_Grotesk } from "next/font/google";
+import localFont from "next/font/local";
 import type { TypeId } from "./types";
 
 // Faces the Post Maker draws with. Slides are painted on a canvas, so these are referenced
 // by family name (next/font's generated one) rather than by CSS class.
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["400", "500"], style: ["normal", "italic"], display: "swap" });
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["400"], style: ["normal", "italic"], display: "swap" });
-const grotesk = Space_Grotesk({ subsets: ["latin"], weight: ["300", "400"], display: "swap" });
-const inter = Inter({ subsets: ["latin"], weight: ["300", "400"], display: "swap" });
-const dmSans = DM_Sans({ subsets: ["latin"], weight: ["300", "400"], display: "swap" });
+// Self-hosted from src/fonts (see layout.tsx) so builds don't download from Google Fonts.
+const cormorant = localFont({
+  src: [
+    { path: "../../fonts/cormorant-garamond-latin-wght-normal.woff2", weight: "300 700", style: "normal" },
+    { path: "../../fonts/cormorant-garamond-latin-wght-italic.woff2", weight: "300 700", style: "italic" },
+  ],
+  display: "swap",
+});
+const playfair = localFont({
+  src: [
+    { path: "../../fonts/playfair-display-latin-wght-normal.woff2", weight: "400 900", style: "normal" },
+    { path: "../../fonts/playfair-display-latin-wght-italic.woff2", weight: "400 900", style: "italic" },
+  ],
+  display: "swap",
+});
+const grotesk = localFont({ src: "../../fonts/space-grotesk-latin-wght-normal.woff2", weight: "300 700", display: "swap" });
+const inter = localFont({ src: "../../fonts/inter-latin-wght-normal.woff2", weight: "100 900", display: "swap" });
+const dmSans = localFont({ src: "../../fonts/dm-sans-latin-wght-normal.woff2", weight: "100 1000", display: "swap" });
 
 export interface TypeFaces {
   display: string;

@@ -1,27 +1,29 @@
 import type { Metadata } from "next";
-import { Space_Grotesk, Caveat, DM_Sans } from "next/font/google";
+import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
 import { LastSeenTracker } from "@/components/last-seen-tracker";
 import "./globals.css";
 
-const heading = Space_Grotesk({
+// Fonts live in src/fonts (variable woff2, latin, SIL Open Font License) so builds never
+// depend on downloading from Google Fonts.
+const heading = localFont({
+  src: "../fonts/space-grotesk-latin-wght-normal.woff2",
   variable: "--font-heading",
-  subsets: ["latin"],
-  weight: ["300", "400", "500", "600", "700"],
+  weight: "300 700",
   display: "swap",
 });
 
-const accent = Caveat({
+const accent = localFont({
+  src: "../fonts/caveat-latin-wght-normal.woff2",
   variable: "--font-accent",
-  subsets: ["latin"],
-  weight: ["400", "500", "600"],
+  weight: "400 700",
   display: "swap",
 });
 
-const body = DM_Sans({
+const body = localFont({
+  src: "../fonts/dm-sans-latin-wght-normal.woff2",
   variable: "--font-body",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
+  weight: "100 1000",
   display: "swap",
 });
 
