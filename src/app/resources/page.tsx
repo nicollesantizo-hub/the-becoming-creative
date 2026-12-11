@@ -53,7 +53,7 @@ export default function ResourcesPage() {
             className="text-sm mt-4 opacity-40 max-w-xl"
             style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
           >
-            Starting with photographers — tools for all creatives on the way.
+            For photographers and graphic designers, with tools for every kind of creative on the way.
           </p>
         </div>
       </section>
@@ -304,6 +304,89 @@ export default function ResourcesPage() {
               >
                 Join the waitlist →
               </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Graphic design */}
+      <section className="py-20 px-8" style={{ backgroundColor: "var(--cream)" }}>
+        <div className="max-w-4xl mx-auto">
+          <p
+            className="text-xs uppercase tracking-widest opacity-30 mb-8"
+            style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+          >
+            Graphic Design
+          </p>
+          <div className="grid md:grid-cols-2 gap-6">
+            {/* Mockup Studio */}
+            <div
+              className="md:col-span-2 grid md:grid-cols-2 gap-8 p-8 md:p-10 border"
+              style={{ borderColor: "var(--border)", backgroundColor: "white" }}
+            >
+              <div className="flex flex-col gap-6">
+                <div>
+                  <span
+                    className="text-xs uppercase tracking-widest opacity-30 mb-3 block"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+                  >
+                    Free Tool
+                  </span>
+                  <h2
+                    className="text-3xl md:text-4xl font-light italic mb-3"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}
+                  >
+                    Mockup Studio
+                  </h2>
+                  <p
+                    className="text-sm leading-relaxed opacity-50"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
+                  >
+                    Drop in a design from Procreate, Fresco or Illustrator and see it on the real thing.
+                    Pick the blank and the color, place your art, and lay out the whole listing before
+                    it ever goes up in your shop.
+                  </p>
+                </div>
+                <div className="flex items-center gap-4 mt-auto">
+                  <Link
+                    href="/resources/mockups"
+                    className="px-6 py-3 text-sm uppercase tracking-widest whitespace-nowrap transition-opacity hover:opacity-80"
+                    style={{
+                      backgroundColor: "var(--charcoal)",
+                      color: "var(--cream)",
+                      fontFamily: "var(--font-body)",
+                      letterSpacing: "0.15em",
+                    }}
+                  >
+                    Open tool →
+                  </Link>
+                  <span
+                    className="text-xs opacity-30"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+                  >
+                    No login needed
+                  </span>
+                </div>
+              </div>
+              <ul className="flex flex-col gap-2 md:pt-8">
+                {[
+                  "Tees, long sleeves, hoodies, tanks, totes, backpacks, socks, boxers",
+                  "16 blank colors, front and back",
+                  "Drag to place, resize and tilt your art",
+                  "Use your own blank photos for real product shots",
+                  "Listing and shop preview side by side",
+                  "Export product images ready for your shop",
+                ].map((feature) => (
+                  <li
+                    key={feature}
+                    className="flex items-start gap-2 text-sm opacity-50"
+                    style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+                  >
+                    <span style={{ color: "var(--clay)" }}>—</span>
+                    {feature}
+                  </li>
+                ))}
+              </ul>
             </div>
           </div>
         </div>

@@ -267,6 +267,9 @@ interface Laid {
   sigW: number;
 }
 
+// Where each slide's signature was last painted (slide units), so the editor can grab it.
+export const signatureBoxes = new Map<string, Box>();
+
 // Lay out a column of text (and maybe a signature), shrinking it until it fits.
 function compose(ctx: CanvasRenderingContext2D, items: Item[], maxW: number, maxH: number) {
   for (let k = 1; k >= 0.5; k -= 0.05) {
@@ -296,6 +299,7 @@ function paintColumn(
   box: Box,
   align: "left" | "center",
   valign: "top" | "middle" | "bottom",
+  onSig?: (b: Box) => void,
 ) {
   const { laid, total } = compose(ctx, items, box.w, box.h);
   let y = valign === "top" ? box.y : valign === "bottom" ? box.y + box.h - total : box.y + (box.h - total) / 2;
@@ -305,6 +309,7 @@ function paintColumn(
     if (l.item.kind === "sig") {
       const x = align === "center" ? box.x + (box.w - l.sigW) / 2 : box.x;
       ctx.drawImage(l.item.asset.src, x, y, l.sigW, l.h);
+      onSig?.({ x, y, w: l.sigW, h: l.h });
       y += l.h;
       continue;
     }
@@ -438,9 +443,19 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
   boxes.forEach((b, i) => paintPhoto(ctx, b, slide.frames[i], assets, theme, opts));
 
   const c = slideBox(post, slide);
+  signatureBoxes.delete(slide.id);
+  const keepSig = (b: Box) => signatureBoxes.set(slide.id, b);
+  let freeSig: { color: string; width: number } | null = null;
   const sig = (color: string, width: number, gap: number): Item[] => {
     const a = slide.signature ? assets.signature(color) : null;
-    return a ? [{ kind: "sig", asset: a, width, gap }] : [];
+    if (!a) return [];
+    width *= slide.sigSize ?? 1;
+    // Moved by hand: painted on its own, after the words.
+    if (slide.sigAt) {
+      freeSig = { color, width };
+      return [];
+    }
+    return [{ kind: "sig", asset: a, width, gap }];
   };
   const display = (text: string, size: number, color: string, gap = 0, italic = false, lh = 1.12): TextItem => ({
     kind: "text", text, family: f.display, weight: f.displayWeight, size, lh, italic, color, gap,
@@ -481,7 +496,7 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
       paragraphs(slide.body).forEach((p) => items.push(prose(p, 30, theme.muted, 26)));
       if (items[1]) items[1].gap = 48;
       items.push(...sig(theme.muted, 280, 48));
-      paintColumn(ctx, items, { x: c.x + 24, y: c.y, w: c.w - 48, h: c.h }, "left", "middle");
+      paintColumn(ctx, items, { x: c.x + 24, y: c.y, w: c.w - 48, h: c.h }, "left", "middle", keepSig);
       break;
     }
     case "quote": {
@@ -495,8 +510,22 @@ export function paintSlide(ctx: CanvasRenderingContext2D, post: Post, index: num
       if (slide.heading.trim()) items.push(display(slide.heading, 72, theme.ink));
       paragraphs(slide.body).forEach((p, i) => items.push(prose(p, 28, theme.soft, i === 0 ? 36 : 18, 1.55)));
       items.push(...sig(theme.muted, 240, 44));
-      paintColumn(ctx, items, { x: c.x + 40, y: c.y, w: c.w - 80, h: c.h }, "center", "middle");
+      paintColumn(ctx, items, { x: c.x + 40, y: c.y, w: c.w - 80, h: c.h }, "center", "middle", keepSig);
       break;
+    }
+  }
+
+  // A signature placed by hand.
+  const fs = freeSig as { color: string; width: number } | null;
+  if (fs && slide.sigAt) {
+    const a = assets.signature(fs.color);
+    if (a) {
+      const w = Math.min(fs.width, W * 0.9);
+      const h = (w * a.h) / a.w;
+      const x = Math.max(0, Math.min(W - w, slide.sigAt.x * W - w / 2));
+      const y = Math.max(0, Math.min(H - h, slide.sigAt.y * H - h / 2));
+      ctx.drawImage(a.src, x, y, w, h);
+      keepSig({ x, y, w, h });
     }
   }
 

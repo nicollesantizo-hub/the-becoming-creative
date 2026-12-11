@@ -5,7 +5,7 @@ import { ArrowLeft, ArrowRight, Copy, Download, ImagePlus, Lock, Plus, Share, Tr
 import { ProTag } from "@/components/pricing/plan-note";
 import { TYPE_FACES, loadFaces } from "@/lib/posts/fonts";
 import { cleanHandwriting, exportCanvas, monochrome, prepareLogo, preparePhoto, tint } from "@/lib/posts/images";
-import { dims, hitFrame, paintSlide, photoBoxes, placement, sizeRange, type Assets } from "@/lib/posts/render";
+import { dims, hitFrame, paintSlide, photoBoxes, placement, signatureBoxes, sizeRange, type Assets } from "@/lib/posts/render";
 import { deletePhoto, getLogo, getSignature, photosFor, savePhoto, savePost, setLogo, setSignature } from "@/lib/posts/store";
 import {
   FORMATS, LAYOUTS, MAX_SLIDES, TYPE_LABELS, colorsOf, logoOf, emptyFrame, newSlide, now, uid, withLayout,
@@ -85,6 +85,8 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
   const previewRef = useRef<HTMLCanvasElement>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   const sigFileRef = useRef<HTMLInputElement>(null);
+  const sigDrag = useRef<{ sx: number; sy: number; cx: number; cy: number; k: number } | null>(null);
+  const [overSig, setOverSig] = useState(false);
   const drag = useRef<{ frame: number; sx: number; sy: number; fx: number; fy: number; overX: number; overY: number; k: number } | null>(null);
 
   const slide = post.slides[Math.min(cur, post.slides.length - 1)];
@@ -419,8 +421,27 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
     return { x: (e.clientX - r.left) * k, y: (e.clientY - r.top) * k, k };
   }
 
+  function sigAt(p: { x: number; y: number }) {
+    const b = signatureBoxes.get(slide.id);
+    const pad = 12;
+    return b && p.x >= b.x - pad && p.x <= b.x + b.w + pad && p.y >= b.y - pad && p.y <= b.y + b.h + pad ? b : null;
+  }
+
   function onPointerDown(e: PointerEvent<HTMLCanvasElement>) {
     const p = toSlide(e);
+    const sb = sigAt(p);
+    if (sb) {
+      history.current.push(postRef.current);
+      setCanUndo(true);
+      setFrame(null);
+      sigDrag.current = { sx: e.clientX, sy: e.clientY, cx: (sb.x + sb.w / 2) / W, cy: (sb.y + sb.h / 2) / H, k: p.k };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        /* capture is a nicety */
+      }
+      return;
+    }
     const hit = hitFrame(post, slide, p.x, p.y, aspectFor);
     if (!hit) {
       setFrame(null);
@@ -448,6 +469,18 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
   }
 
   function onPointerMove(e: PointerEvent<HTMLCanvasElement>) {
+    const sd = sigDrag.current;
+    if (sd) {
+      const clamp = (v: number) => Math.max(0, Math.min(1, v));
+      const x = clamp(sd.cx + ((e.clientX - sd.sx) * sd.k) / W);
+      const y = clamp(sd.cy + ((e.clientY - sd.sy) * sd.k) / H);
+      change((p) => void (p.slides[cur].sigAt = { x: Math.round(x * 1000) / 1000, y: Math.round(y * 1000) / 1000 }), false);
+      return;
+    }
+    if (e.pointerType === "mouse") {
+      const over = !!sigAt(toSlide(e));
+      if (over !== overSig) setOverSig(over);
+    }
     const d = drag.current;
     if (!d) return;
     const dx = (e.clientX - d.sx) * d.k;
@@ -464,6 +497,7 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
 
   function onPointerUp() {
     drag.current = null;
+    sigDrag.current = null;
   }
 
   function onDrop(e: React.DragEvent<HTMLCanvasElement>) {
@@ -768,7 +802,7 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
                 thirds={thirds && !!selected?.photoId}
                 gridCrop={gridCrop && firstSlide}
                 emptyHint
-                style={{ cursor: slide.frames.length ? "grab" : "default", touchAction: selected?.photoId ? "none" : "auto", boxShadow: "0 1px 18px rgba(0,0,0,0.08)" }}
+                style={{ cursor: overSig ? "move" : slide.frames.length ? "grab" : "default", touchAction: selected?.photoId || (slide.signature && sigUrl) ? "none" : "auto", boxShadow: "0 1px 18px rgba(0,0,0,0.08)" }}
                 onPointerDown={onPointerDown}
                 onPointerMove={onPointerMove}
                 onPointerUp={onPointerUp}
@@ -932,7 +966,7 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
           <SlideWords slide={slide} onText={setText} onStartTyping={() => {
             history.current.push(postRef.current);
             setCanUndo(true);
-          }} onChange={(fn) => change((p) => fn(p.slides[cur]))} hasSignature={!!sigUrl} />
+          }} onChange={(fn) => change((p) => fn(p.slides[cur]))} onLive={(fn) => change((p) => fn(p.slides[cur]), false)} hasSignature={!!sigUrl} />
 
           <Section title="A line of your own">
             <div className="flex flex-col gap-3">
@@ -1082,12 +1116,13 @@ export function PostEditor({ initial, isPro, studioLogoUrl, onSaved, onSaveTempl
 // ---------- pieces ----------
 
 function SlideWords({
-  slide, onText, onStartTyping, onChange, hasSignature,
+  slide, onText, onStartTyping, onChange, onLive, hasSignature,
 }: {
   slide: Post["slides"][number];
   onText: (field: "heading" | "body", v: string) => void;
   onStartTyping: () => void;
   onChange: (fn: (s: Post["slides"][number]) => void) => void;
+  onLive: (fn: (s: Post["slides"][number]) => void) => void;
   hasSignature: boolean;
 }) {
   const fields: Partial<Record<LayoutId, { heading?: string; body?: string; place?: boolean; tone?: boolean; signature?: boolean }>> = {
@@ -1146,6 +1181,34 @@ function SlideWords({
           <Toggle checked={slide.signature} onChange={(v) => onChange((s) => void (s.signature = v))}>
             Sign with your handwriting{!hasSignature && slide.signature ? " (add it below)" : ""}
           </Toggle>
+        )}
+        {f.signature && slide.signature && hasSignature && (
+          <div className="flex flex-col gap-1.5 pl-1">
+            <span className="text-xs flex items-center gap-2" style={{ fontFamily: body, color: ink }}>
+              <span className="opacity-60">Signature size</span>
+              {(slide.sigAt || (slide.sigSize ?? 1) !== 1) && (
+                <button
+                  type="button"
+                  onClick={() => onChange((s) => { delete s.sigAt; delete s.sigSize; })}
+                  className="ml-auto underline opacity-50 hover:opacity-90"
+                >
+                  Put it back
+                </button>
+              )}
+            </span>
+            <input
+              type="range"
+              min={50}
+              max={180}
+              value={Math.round((slide.sigSize ?? 1) * 100)}
+              onPointerDown={onStartTyping}
+              onChange={(e) => onLive((s) => void (s.sigSize = Number(e.target.value) / 100))}
+              style={{ accentColor: accent }}
+            />
+            <span className="text-[11px] opacity-40" style={{ fontFamily: body, color: ink }}>
+              Drag your signature on the slide to place it anywhere.
+            </span>
+          </div>
         )}
         <p className="text-[11px] opacity-40" style={{ fontFamily: body, color: ink }}>
           Wrap words in *asterisks* for italic. A blank line starts a new paragraph.

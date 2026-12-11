@@ -154,6 +154,9 @@ export interface Slide {
   // An optional line of the photographer's own, on any slide.
   note?: string;
   notePlace?: "top" | "bottom";
+  // Where the handwritten signature sits once moved (centre, as 0–1 of the slide), and its scale.
+  sigAt?: { x: number; y: number };
+  sigSize?: number;
 }
 
 export interface Post {

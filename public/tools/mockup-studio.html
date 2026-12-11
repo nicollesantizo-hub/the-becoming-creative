@@ -1,0 +1,682 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup studio</title>
+<meta name="claude:search" content="An apparel and merch mockup tool: drop in a design file and see it printed on a t-shirt, long sleeve, hoodie, tank, tote bag, backpack, socks or boxers, in any color, front or back, or on your own uploaded blank photos. Drag to place the art and export a product image. A listing form sits beside a store-style product preview, like a print-on-demand mockup generator.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday maker tool, calm and quick
+   IDEA a print shop's proof table: the blank on a grey sheet, the art taped on, the order ticket beside it
+   PICTURE the garment itself, drawn large and live, with the design printed on it
+   COLOUR white ground, near-black ink, concrete grey stage, cobalt for actions
+   TYPE Archivo 800 + Inter
+   LAYOUT laptop: stage left, controls right, listing + shop preview below; phone: title, stage, controls */
+:root{color-scheme:light;--bg:#ffffff;--ink:#141414;--mute:#6b6b6b;--line:#dedede;--stage:#efefef;--panel:#fafafa;--acc:#84283a;--accink:#ffffff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 'DM Sans',system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Space Grotesk',sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(30px,4vw,40px);font-weight:700}
+h2{font-size:20px;font-weight:700;margin-bottom:12px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 max(4vw,16px)}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 24px;padding-top:28px;padding-bottom:14px}
+header p{margin:6px 0 0;color:var(--mute);max-width:56ch}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+button,.btn{font:600 15px 'DM Sans',sans-serif;min-height:44px;padding:0 16px;border-radius:4px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible,.stage:focus-visible,label.drop:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+button.pri{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+button:disabled{opacity:.45;cursor:default}
+.shelf{display:flex;gap:10px;overflow-x:auto;padding:6px 0 14px;scroll-snap-type:x mandatory}
+.item{flex:none;scroll-snap-align:start;width:112px;padding:6px;border-radius:6px;border:1px solid var(--line);background:var(--panel);text-align:left;min-height:0;display:block}
+.item[aria-current=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.item svg{display:block;width:100%;height:96px;background:var(--stage);border-radius:8px}
+.item span{display:block;font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:5px}
+.work{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:28px;align-items:start}
+.stagecol{position:sticky;top:12px}
+.bar{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
+.stage{position:relative;width:100%;aspect-ratio:5/6;max-height:74vh;background:var(--stage);border-radius:6px;touch-action:none;overflow:hidden}
+.stage>svg{position:absolute;inset:0;width:100%;height:100%;transform-origin:50% 50%}
+#sides .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:7px;vertical-align:middle}
+.stage #dz{cursor:grab}
+.stage.edit #dz{pointer-events:none}
+.empty{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);background:var(--bg);border:1px solid var(--line);padding:12px 18px;border-radius:4px;font-size:15px;font-weight:600;white-space:nowrap;cursor:pointer;min-height:44px;display:flex;align-items:center}
+.empty:hover{border-color:var(--acc);color:var(--acc)}
+.hint{font-size:13px;color:var(--mute);margin:8px 0 0}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px;margin-bottom:14px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button[aria-pressed=true],.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.drop{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:4px;min-height:120px;border:2px dashed var(--line);border-radius:6px;cursor:pointer;padding:14px;background:var(--bg)}
+label.drop.over{border-color:var(--acc)}
+label.drop b{font-weight:600}
+label.drop small,.note{font-size:13px;color:var(--mute)}
+.drop input{position:absolute;opacity:0;width:1px;height:1px}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin-top:12px}
+.check{display:flex;align-items:center;gap:8px;font-size:15px;min-height:44px;cursor:pointer}
+.check input{width:20px;height:20px;accent-color:var(--acc)}
+.sw{display:grid;grid-template-columns:repeat(auto-fill,minmax(44px,1fr));gap:8px;margin-top:12px}
+.sw button{padding:0;width:44px;height:44px;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);position:relative}
+.sw button[aria-pressed=true]{box-shadow:0 0 0 3px var(--bg),0 0 0 5px var(--ink)}
+.cur{font-size:14px;color:var(--mute);margin-top:10px}
+.cur b{color:var(--ink);font-weight:600}
+.rng{display:grid;grid-template-columns:5.5em minmax(0,1fr) 3.5em;align-items:center;gap:10px;margin-top:10px;font-size:15px}
+.rng output{text-align:right;font-variant-numeric:tabular-nums;color:var(--mute)}
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.listing{border-top:1px solid var(--line);margin-top:40px;padding-top:36px;padding-bottom:56px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:36px;align-items:start}
+.f{display:block;margin-bottom:14px}
+.f>span{display:block;font-size:14px;font-weight:600;margin-bottom:5px}
+.f input,.f textarea,.f select{width:100%;font:16px/1.45 'DM Sans',sans-serif;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);min-height:44px}
+.f textarea{min-height:150px;resize:vertical}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-width:52px;padding:0 12px}
+.osw{display:flex;flex-wrap:wrap;gap:8px}
+.osw button{width:44px;height:44px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent);position:relative}
+.osw button[aria-pressed=true]::after{content:"";position:absolute;inset:13px;border-radius:50%;background:var(--bg);border:2px solid var(--ink)}
+.mine{border-top:1px solid var(--line);margin-top:16px;padding-top:16px}
+.mine h3{font-size:17px;font-weight:800;margin:0 0 4px}
+.bl{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px;margin-top:10px}
+.bl:empty{display:none}
+.bl button{padding:4px;border-radius:10px;min-height:0;display:block;text-align:left;font-size:12px;font-weight:500}
+.bl img{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:6px;background:var(--stage)}
+.bl span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+.bl button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+label.btn{display:inline-flex;align-items:center;cursor:pointer;position:relative;background:var(--acc);color:var(--accink);border-color:var(--acc)}
+label.btn input{position:absolute;opacity:0;width:1px;height:1px}
+label.btn:focus-within{outline:3px solid var(--acc);outline-offset:2px}
+.bed{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px;margin-top:12px}
+.bed .f{margin:0}
+.stage.area{cursor:crosshair}
+.sum{font-size:14px;color:var(--mute);margin:4px 0 14px}
+.shop{border:1px solid var(--line);border-radius:6px;overflow:hidden;background:var(--bg)}
+.shop .img{background:var(--stage);aspect-ratio:5/6;position:relative}
+.shop .img svg{position:absolute;inset:0;width:100%;height:100%}
+.thumbs{display:flex;gap:8px;padding:10px 16px 0}
+.thumbs button{width:64px;height:76px;padding:0;border-radius:8px;background:var(--stage);overflow:hidden}
+.thumbs button[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.thumbs svg{width:100%;height:100%;display:block}
+.pinfo{padding:16px}
+.pinfo h3{font-size:26px;font-weight:800}
+.price{font-size:19px;margin:6px 0 14px;white-space:nowrap}
+.lbl{font-size:14px;margin:12px 0 6px}
+.dots{display:flex;gap:8px;flex-wrap:wrap}
+.dots button{width:32px;height:32px;min-height:32px;padding:0;border-radius:50%;border:1px solid color-mix(in srgb,var(--ink) 25%,transparent)}
+.dots button[aria-pressed=true]{box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}
+.sizes{display:flex;flex-wrap:wrap;gap:6px}
+.sizes span{border:1px solid var(--line);border-radius:8px;padding:6px 12px;font-size:14px}
+.cart{width:100%;margin:16px 0 6px;background:var(--ink);color:var(--bg);border-color:var(--ink);border-radius:10px}
+.desc p{margin:10px 0 0;font-size:15px}
+.tagline{font-size:13px;color:var(--mute);margin-top:12px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;padding:16px;z-index:9}
+.modal[hidden]{display:none}
+.mbox{background:var(--bg);border-radius:6px;padding:18px;max-width:520px;width:100%;max-height:92vh;overflow:auto}
+.mbox img{width:100%;border-radius:10px;display:block;background:repeating-conic-gradient(#ddd 0 25%,#fff 0 50%) 0 0/20px 20px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:4px;font-size:14px;z-index:10;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.on{opacity:1}
+@media(max-width:900px){.stagecol{position:static}}
+@media(max-width:760px){.work,.listing{grid-template-columns:minmax(0,1fr)}.work{display:block}.stagecol{position:sticky;top:0;z-index:3;background:var(--bg);padding:8px 0 10px;box-shadow:0 10px 12px -12px rgba(0,0,0,.35)}.stage{max-height:40vh;max-height:40svh}.stagecol .hint{display:none}.stagecol .bar{margin-bottom:8px}.stagecol .bar button{min-height:40px}aside{padding-top:8px}}
+@media(max-width:420px){.two{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){.toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="wrap" style="padding-top:12px">
+  <div>
+    <h1>Mockup studio</h1>
+    <p>Drop in a design, pick the blank and color, place it, and see the listing laid out before it goes up on Shopify.</p>
+  </div>
+  <div class="acts">
+    <button id="undo" disabled>Undo</button>
+    <button id="dup">Duplicate</button>
+    <button id="new" class="pri">New item</button>
+  </div>
+</header>
+<div class="wrap"><nav class="shelf" id="shelf" aria-label="Your items"></nav></div>
+
+<main class="wrap work">
+  <section class="stagecol" aria-label="Mockup">
+    <div class="bar">
+      <div class="seg" id="sides"><button data-side="front">Front</button><button data-side="back">Back</button></div>
+      <button id="export" class="pri">Export image</button>
+    </div>
+    <div class="stage" id="stage" tabindex="0" aria-label="Garment preview. Drag the design or use arrow keys to move it."></div>
+    <p class="hint" id="hint">Drag the design to move it. Arrow keys nudge it (hold Shift for bigger steps).</p>
+  </section>
+
+  <aside>
+    <div class="pan">
+      <h2>Design</h2>
+      <label class="drop" id="drop">
+        <input type="file" id="file" accept="image/png,image/jpeg,image/webp,image/svg+xml">
+        <b id="dropt">Drop a design here or tap to choose</b>
+        <small>PNG with a transparent background works best. From Procreate or Fresco: Share → PNG. From Illustrator: Export → PNG or SVG.</small>
+      </label>
+      <div class="row">
+        <label class="check"><input type="checkbox" id="knock"> Remove white background</label>
+        <button id="clear">Remove design</button>
+      </div>
+      <p class="note" id="fname"></p>
+    </div>
+
+    <div class="pan">
+      <h2>Blank</h2>
+      <div class="seg" id="garments"></div>
+      <div class="sw" id="swatches"></div>
+      <div class="row">
+        <p class="cur" id="curcolor" style="margin:0"></p>
+        <label class="check">Custom <input type="color" id="custom" style="width:44px;height:36px;padding:0;border:0;background:none"></label>
+      </div>
+      <div class="mine">
+        <h3>Your blank photos</h3>
+        <p class="note">Add a photo of a plain blank, from your supplier or your own camera. Tag its type, color and side, and it shows up whenever you pick that combo.</p>
+        <div class="bl" id="blanks"></div>
+        <div class="row"><label class="btn up">Add blank photo<input type="file" id="bfile" accept="image/png,image/jpeg,image/webp"></label><label class="check"><input type="checkbox" id="usep"> Use my photos</label></div>
+        <p class="note" id="bstat"></p>
+        <div id="bedit"></div>
+      </div>
+    </div>
+
+    <div class="pan">
+      <h2>Placement</h2>
+      <div class="seg" id="places"></div>
+      <div class="rng"><label for="scale">Size</label><input type="range" id="scale" min="20" max="140" step="1"><output id="scaleo"></output></div>
+      <div class="rng"><label for="rot">Tilt</label><input type="range" id="rot" min="-30" max="30" step="1"><output id="roto"></output></div>
+      <div class="row">
+        <button id="center">Re-center</button>
+        <button id="moveArea" aria-pressed="false">Move print area</button>
+        <button id="resetArea">Reset area</button>
+        <label class="check"><input type="checkbox" id="guide" checked> Show print area</label>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<section class="wrap listing" aria-label="Listing">
+  <div>
+    <h2>Listing</h2>
+    <label class="f"><span>Title</span><input id="title" autocomplete="off"></label>
+    <div class="two">
+      <label class="f"><span>Price (USD)</span><input id="price" inputmode="decimal" autocomplete="off"></label>
+      <label class="f"><span>Print method</span><select id="method"><option>Screen print</option><option>DTG</option><option>DTF</option><option>Embroidery</option><option>Hand printed</option></select></label>
+    </div>
+    <label class="f"><span>Description</span><textarea id="desc"></textarea></label>
+    <div class="f"><span>Sizes</span><div class="chips" id="sizes"></div></div>
+    <div class="f"><span>Colors offered</span><div class="osw" id="offered"></div></div>
+    <label class="f"><span>Tags</span><input id="tags" placeholder="graphic tee, unisex, sun" autocomplete="off"></label>
+    <p class="sum" id="sum"></p>
+    <button id="copy">Copy listing text</button>
+    <p class="note" id="samplenote">The Late Bloom item is a sample to show how it works. Make a new item for your first real design.</p>
+  </div>
+  <div>
+    <h2>Shop preview</h2>
+    <div class="shop" id="shop"></div>
+  </div>
+</section>
+
+<div class="modal" id="modal" hidden role="dialog" aria-modal="true" aria-labelledby="mt">
+  <div class="mbox">
+    <h2 id="mt">Product image</h2>
+    <img id="mimg" alt="Exported mockup">
+    <div class="two" style="margin-top:12px">
+      <label class="f"><span>Background</span><select id="bgsel"><option value="#eceae6">Studio grey</option><option value="#ffffff">White</option><option value="none">Transparent</option></select></label>
+      <div class="f"><span>&nbsp;</span><button id="save" class="pri" style="width:100%" hidden>Save PNG</button></div>
+    </div>
+    <p class="note"><span id="msz">1500 × 1800 px</span>, ready for Shopify. On a phone, press and hold the image to save it; on a computer, right-click it and choose Save image.</p>
+    <button id="mclose" style="width:100%;margin-top:6px">Close</button>
+  </div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const stage=$("#stage");
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,10);
+const COLORS=[["White","#f4f3ef"],["Black","#1d1d1f"],["Heather grey","#b4b3b0",1],["Charcoal","#404145",1],["Navy","#1f2a45"],["Royal","#2b4ea2"],["Forest","#2e4a3a"],["Sage","#9bab90"],["Maroon","#5b1f2c"],["Red","#b4282f"],["Dusty rose","#d6a7a2"],["Mustard","#c99a2e"],["Sand","#d8c6a5"],["Natural","#ece3cf"],["Brown","#5a4233"],["Lavender","#b6a9cf"]];
+const GAR={tee:"T-shirt",ls:"Long sleeve",hoodie:"Hoodie",tank:"Tank",tote:"Tote bag",backpack:"Backpack",socks:"Socks",boxers:"Boxers"};
+const PTYPE={tee:"T-Shirt",ls:"Long Sleeve Tee",hoodie:"Hoodie",tank:"Tank Top",tote:"Tote Bag",backpack:"Backpack",socks:"Socks",boxers:"Boxer Briefs"};
+const PL={front:{full:"Full front",chest:"Center chest",left:"Left chest"},back:{full:"Full back",yoke:"Upper back"}};
+const PLX={tote:{front:{full:"Full front",chest:"Center",left:"Corner"},back:{full:"Full back",yoke:"Top edge"}},backpack:{front:{full:"Front panel",chest:"Pocket",left:"Small logo"},back:{full:"Between straps",yoke:"Top"}},socks:{front:{full:"Leg",chest:"Ankle",left:"Foot"},back:{full:"Leg",yoke:"Cuff"}},boxers:{front:{full:"Waistband",chest:"Front",left:"Leg"},back:{full:"Seat",yoke:"Waistband"}}};
+const places=(g,side)=>(PLX[g]||PL)[side];
+const TEE={full:[150,135,200,250],chest:[196,112,108,92],left:[284,122,70,70],bfull:[145,110,210,280],yoke:[180,74,140,58]};
+const BOX={tee:TEE,ls:TEE,hoodie:{full:[155,178,190,190],chest:[198,150,104,86],left:[292,138,64,64],bfull:[150,190,200,260],yoke:[185,180,130,52]},tank:{full:[160,150,180,240],chest:[200,118,100,85],left:[272,132,60,60],bfull:[150,110,200,280],yoke:[190,78,120,50]},
+ tote:{full:[150,230,200,240],chest:[195,270,110,110],left:[300,430,64,64],bfull:[150,230,200,240],yoke:[170,205,160,50]},
+ backpack:{full:[175,118,150,170],chest:[185,372,130,105],left:[305,150,44,44],bfull:[205,150,90,220],yoke:[200,72,100,50]},
+ socks:{full:[198,70,94,220],chest:[205,240,80,80],left:[300,450,90,55],bfull:[198,70,94,220],yoke:[196,-6,98,52]},
+ boxers:{full:[130,66,240,38],chest:[185,140,130,140],left:[305,280,80,90],bfull:[150,150,200,190],yoke:[130,66,240,38]}};
+const SIZES=["One size","XS","S","M","L","XL","2XL","3XL"];
+const hx=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const shade=(h,a)=>'#'+hx(h).map(v=>Math.round(a<0?v*(1+a):v+(255-v)*a).toString(16).padStart(2,'0')).join('');
+const lum=h=>{const[r,g,b]=hx(h);return(.299*r+.587*g+.114*b)/255};
+const cname=h=>(COLORS.find(c=>c[1]===h)||["Custom"])[0];
+const heather=h=>!!(COLORS.find(c=>c[1]===h)||[])[2];
+const mir=p=>p.replace(/(-?[\d.]+),(-?[\d.]+)/g,(m,x,y)=>(500-x)+','+y);
+const SAMPLE='data:image/svg+xml;base64,'+btoa('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 420" width="800" height="840"><path d="M82,240 A118,118 0 0 1 318,240 Z" fill="#f08a2c"/><g fill="none" stroke="#f3e7d0" stroke-width="11" stroke-linecap="round"><path d="M52,236 L348,236"/><path d="M70,266 C110,248 150,284 200,266 C250,248 290,284 330,266"/><path d="M100,296 C135,280 165,312 200,296 C235,280 265,312 300,296"/></g><g stroke="#f08a2c" stroke-width="9" stroke-linecap="round"><path d="M200,82 L200,100"/><path d="M110,118 L122,131"/><path d="M290,118 L278,131"/><path d="M62,186 L80,190"/><path d="M338,186 L320,190"/></g><text x="200" y="368" text-anchor="middle" font-family="Arial Black,Helvetica,sans-serif" font-weight="900" font-size="58" fill="#f3e7d0">LATE BLOOM</text><text x="200" y="404" text-anchor="middle" font-family="Helvetica,Arial,sans-serif" font-weight="700" font-size="20" letter-spacing="9" fill="#f08a2c">SUPPLY CO.</text></svg>');
+
+const layer=()=>({img:null,orig:null,ar:1,place:"full",scale:100,rot:0,dx:0,dy:0,knock:false,name:""});
+function blank(){return{id:uid(),garment:"tee",color:"#1d1d1f",side:"front",front:layer(),back:layer(),title:"Untitled design",price:"30",method:"Screen print",desc:"",sizes:["S","M","L","XL"],offered:["#1d1d1f"],tags:"",updated:Date.now()}}
+function sample(){const p=blank();Object.assign(p,{id:"sample",title:"Late Bloom Tee",price:"32",offered:["#1d1d1f","#ece3cf","#9bab90"],sizes:["S","M","L","XL","2XL"],tags:"graphic tee, sunset, unisex",desc:"Heavyweight cotton tee with the Late Bloom sun printed big across the front. Boxy fit, soft hand, made for slow mornings.\n\nScreen printed by hand on preshrunk 100% cotton. Unisex sizing; size down for a closer fit."});Object.assign(p.front,{img:SAMPLE,orig:SAMPLE,ar:400/420,scale:92,name:"late-bloom.svg"});return p}
+
+let ITEMS=[sample()],S=ITEMS[0],hist=[],showGuide=true,shopSide="front",n=0;
+
+/* storage: this browser only */
+let dbp=null;
+const idb=()=>dbp||(dbp=new Promise((res,rej)=>{const r=indexedDB.open("mockup-studio",2);r.onupgradeneeded=()=>{const d=r.result;for(const t of["items","blanks"])if(!d.objectStoreNames.contains(t))d.createObjectStore(t,{keyPath:"id"})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
+async function dbAll(t="items"){try{const d=await idb();return await new Promise(res=>{const q=d.transaction(t).objectStore(t).getAll();q.onsuccess=()=>res(q.result||[]);q.onerror=()=>res([])})}catch(e){return[]}}
+async function dbPut(p,t="items"){try{(await idb()).transaction(t,"readwrite").objectStore(t).put(JSON.parse(JSON.stringify(p)))}catch(e){}}
+async function dbDel(id,t="items"){try{(await idb()).transaction(t,"readwrite").objectStore(t).delete(id)}catch(e){}}
+let BLANKS=[],areaMode=false,arect=null,areaEdit=false,pdrag=null;
+let st=null;const save=()=>{clearTimeout(st);const p=S;st=setTimeout(()=>dbPut(p),400)};
+
+const cache=new Map();
+function burl(d){if(!d||!d.startsWith("data:"))return d;let u=cache.get(d);if(!u){try{const[h,b]=d.split(",");const bin=atob(b);const a=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)a[i]=bin.charCodeAt(i);u=URL.createObjectURL(new Blob([a],{type:h.slice(5).split(";")[0]}))}catch(e){u=d}cache.set(d,u)}return u}
+
+const MORE={
+ tote:(F,M)=>({body:"M110,170 L390,170 L398,530 C300,536 200,536 102,530 Z",
+  folds:["M170,260 C175,360 168,450 172,525","M330,250 C326,350 334,440 328,525","M112,180 C130,260 120,400 104,528"],lights:["M240,220 C246,330 240,430 246,520","M362,200 C368,300 374,420 382,520"],
+  straps:[{d:"M195,172 C195,70 305,70 305,172",w:16},{d:"M168,204 L168,172 C168,28 332,28 332,172 L332,204",w:18,over:true}],
+  seams:["M110,188 L390,188","M110,193 L390,193","M104,522 C200,528 300,528 396,522"]}),
+ backpack:(F,M)=>({body:"M140,120 C140,40 360,40 360,120 L372,500 C372,530 350,540 330,540 L170,540 C150,540 128,530 128,500 Z",
+  folds:["M140,130 C130,250 130,400 132,520","M360,130 C370,250 370,400 368,520",...(F?["M150,334 L352,334"]:[])],lights:["M200,80 C220,62 280,62 300,80","M250,140 C255,220 252,280 250,320"],
+  straps:F?[{d:"M228,66 C228,16 272,16 272,66",w:10}]:[{d:"M228,66 C228,16 272,16 272,66",w:10},...M("M200,80 C176,200 166,330 182,480").map(d=>({d,w:34,over:true}))],
+  seams:["M130,482 C200,494 300,494 370,482",...(F?["M170,330 L330,330 C345,330 350,340 350,355 L352,500 C352,515 342,522 328,522 L172,522 C158,522 148,515 148,500 L150,355 C150,340 155,330 170,330 Z"]:["M182,100 L318,100 L324,400 L176,400 Z"])],
+  extra:(c,sm,st,dark)=>F?`${st("M146,150 C160,72 340,72 354,150",3.5,shade(c,dark?.3:-.4),1,"")}${st("M162,352 C200,345 300,345 338,352",3.5,shade(c,dark?.3:-.4),1,"")}<g fill="${dark?"#cfcac2":"#555"}"><rect x="326" y="347" width="8" height="18" rx="3"/><rect x="342" y="118" width="8" height="18" rx="3"/></g>`:""}),
+ socks:(F,M)=>({body:"M190,-10 L300,-10 L302,330 C302,380 330,410 370,420 L420,432 C455,440 465,480 455,505 C445,530 420,540 390,540 L250,540 C205,540 180,515 180,470 L188,330 Z",
+  folds:["M200,300 C230,320 260,322 296,305","M200,200 C230,212 262,214 296,204","M196,120 C230,130 262,130 298,122","M190,330 C186,400 182,450 188,500"],lights:["M230,60 C232,160 228,260 232,320","M310,420 C340,440 380,450 420,460"],
+  bands:[{d:"M190,20 L300,20",w:58,op:.4,dop:.45}],
+  seams:["M190,50 L300,50","M404,436 C414,470 414,510 400,540"],
+  extra:(c,sm,st,dark)=>`<g fill="${shade(c,dark?.1:-.1)}" opacity=".7"><path d="M180,440 C180,505 205,540 250,540 L262,540 C238,508 230,470 238,430 Z"/><path d="M410,430 C455,440 465,480 455,505 C445,530 420,540 395,540 C408,505 408,465 410,430Z"/></g>`}),
+ boxers:(F,M)=>({body:"M120,60 L380,60 L382,110 C392,220 400,320 404,420 L290,440 C278,380 262,330 250,320 C238,330 222,380 210,440 L96,420 C100,320 108,220 118,110 Z",
+  folds:["M250,320 C240,360 225,400 212,440","M250,320 C260,360 275,400 288,440","M150,200 C165,260 170,330 160,420","M350,200 C335,260 330,330 340,420"],lights:["M200,150 C205,210 210,260 220,300","M300,150 C295,210 290,260 280,300"],
+  seams:["M118,108 L382,108","M118,113 L382,113","M98,410 L208,428","M98,415 L207,433",mir("M98,410 L208,428"),mir("M98,415 L207,433"),...(F?["M250,114 C226,160 224,260 250,318","M250,114 C274,160 276,260 250,318"]:["M250,114 L250,318"])],
+  extra:(c,sm,st,dark)=>st("M120,84 L380,84",48,"#000",dark?.0:.06,"",'stroke-linecap="butt"')+st("M121,62 L379,62",3,"#fff",dark?.1:.4,"",'stroke-linecap="butt"')})
+};
+function shape(g,F){
+  const M=(...a)=>a.flatMap(d=>[d,mir(d)]);
+  const o={arms:true,straps:[],under:"",underFill:-.42,sleeves:[],body:"",collar:"",seams:[],bands:[],cuffs:[],top:"",label:false,sfolds:[],
+    folds:[...M("M118,205 C148,218 172,238 188,266","M120,240 C142,252 156,268 166,290","M168,360 C176,420 172,470 160,528","M150,150 C160,175 166,200 168,230"),"M232,400 C238,450 236,492 242,532","M140,446 C200,458 300,458 360,444"],
+    lights:[...M("M134,218 C160,232 178,252 192,276","M182,350 C190,420 188,470 178,528","M136,250 C150,262 160,276 168,296"),"M248,390 C254,450 252,492 258,532"]};
+  const hem=["M114,518 C200,532 300,532 386,518","M114,523 C200,537 300,537 386,523"];
+  const lsFolds=M("M54,250 C66,258 82,262 99,260","M50,292 C63,300 79,302 96,299","M46,336 C58,344 74,346 92,342","M74,140 C82,170 88,200 100,228","M44,398 C58,407 72,410 90,406");
+  if(MORE[g]){Object.assign(o,{arms:false,folds:[],lights:[],sfolds:[],seams:[],bands:[]},MORE[g](F,M))}else if(g==="tee"||g==="ls"){
+    o.under=F?"M172,42 C200,26 300,26 328,42 C315,80 185,80 172,42Z":"M172,42 C200,28 300,28 328,42 C300,54 200,54 172,42Z";
+    const nk=F?"C185,80 315,80 328,42":"C200,54 300,54 328,42";
+    o.body=`M172,42 ${nk} L400,68 C392,110 388,150 386,190 L388,528 C300,544 200,544 112,528 L114,190 C112,150 108,110 100,68 Z`;
+    o.collar="M172,42 "+nk;o.label=F;
+    const sl=g==="tee"?"M100,68 C70,100 50,135 32,166 C55,184 80,198 104,206 L114,186 L134,190 L128,66 Z":"M100,68 C72,110 56,190 48,300 L40,440 C56,446 72,448 88,448 L96,320 C102,260 108,220 114,186 L134,190 L128,66 Z";
+    o.sleeves=[sl,mir(sl)];
+    o.sfolds=g==="tee"?M("M58,150 C72,162 88,172 104,182","M80,116 C90,134 98,150 108,164"):lsFolds;
+    const arm="M100,68 C108,104 112,140 114,186";
+    o.seams=[...hem,arm,mir(arm),...(g==="tee"?M("M38,156 C60,172 84,186 107,195","M41,151 C63,167 86,181 108,190"):[])];
+    o.bands=[{d:o.collar,w:9},...(g==="ls"?M("M43,432 C58,438 74,440 89,439").map(d=>({d,w:16})):[])];
+  }else if(g==="hoodie"){
+    o.under=F?"M168,62 C150,0 196,-28 250,-28 C304,-28 350,0 332,62 Z":"";o.underFill=-.14;
+    o.body=`M168,62 ${F?"C200,92 300,92 332,62":"C200,70 300,70 332,62"} L402,82 C394,120 390,160 388,200 L390,505 L110,505 L112,200 C110,160 106,120 98,82 Z`;
+    const sl="M98,82 C66,124 50,200 42,310 L34,438 C52,446 70,448 88,448 L96,330 C102,270 108,230 112,200 L132,204 L126,84 Z";
+    o.sleeves=[sl,mir(sl)];o.sfolds=lsFolds;
+    const cf="M36,416 C52,424 70,426 90,426 L88,448 C70,448 52,446 34,438 Z";
+    o.cuffs=[cf,mir(cf),"M110,505 L390,505 L388,536 C300,546 200,546 112,536 Z"];
+    o.bands=[...M("M35,427 C52,435 70,437 89,437").map(d=>({d,w:20})),{d:"M111,520 C200,528 300,528 389,520",w:30}];
+    o.seams=["M98,82 C106,120 110,160 112,200",mir("M98,82 C106,120 110,160 112,200")];
+    o.top=F?"front":"back";
+  }else{
+    o.under=F?"M212,28 C230,40 270,40 288,28 C280,95 220,95 212,28Z":"M212,28 C230,40 270,40 288,28 C275,62 225,62 212,28Z";
+    const nk=F?"C220,95 280,95 288,28":"C225,62 275,62 288,28";
+    o.body=`M182,28 L212,28 ${nk} L318,28 C320,95 345,145 382,178 L388,528 C300,544 200,544 112,528 L118,178 C155,145 180,95 182,28 Z`;
+    o.collar="M212,28 "+nk;o.label=F;
+    o.seams=hem;
+    o.bands=[{d:o.collar,w:7},...M("M318,28 C320,95 345,145 382,178").map(d=>({d,w:7}))];
+  }
+  return o;
+}
+function boxOf(p,side,place){const b=BOX[p.garment];return side==="back"?(place==="yoke"?b.yoke:b.bfull):(b[place]||b.full)}
+function photoFor(p,side){if(p.usePhotos===false)return null;const m=BLANKS.filter(b=>b.garment===p.garment&&b.color===p.color&&b.side===side);return m.find(b=>b.id===p.pin?.[side])||m[0]||null}
+function pbox(b,place){const a=b.area;if(place==="chest")return[a.x+a.w*.25,a.y,a.w*.5,a.h*.4];if(place==="left")return[a.x+a.w*.62,a.y,a.w*.3,a.w*.3];if(place==="yoke")return[a.x+a.w*.15,a.y,a.w*.7,a.h*.22];return[a.x,a.y,a.w,a.h]}
+const areaKey=(p,side)=>{const ph=photoFor(p,side);return ph?ph.id:"d:"+p.garment};
+function curBox(p,side){const L=p[side];if(L.area&&L.area.k===areaKey(p,side))return L.area.r;const ph=photoFor(p,side);return ph?pbox(ph,L.place):boxOf(p,side,L.place)}
+function guideSvg(p,side,W){
+  const[x,y,w,h]=curBox(p,side),u=W/500;
+  if(areaEdit)return`<rect id="parect" x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--acc)" fill-opacity=".1" stroke="var(--acc)" stroke-width="${2*u}" style="cursor:move"/><circle id="pah" cx="${x+w}" cy="${y+h}" r="${10*u}" fill="#fff" stroke="var(--acc)" stroke-width="${3*u}" style="cursor:nwse-resize"/>`;
+  if(!showGuide)return"";
+  const r=`x="${x}" y="${y}" width="${w}" height="${h}" fill="none" stroke-width="${u}" stroke-dasharray="${5*u} ${4*u}" pointer-events="none"`;
+  return`<rect ${r} stroke="#fff" stroke-opacity=".6"/><rect ${r} stroke="#000" stroke-opacity=".4" stroke-dashoffset="${4.5*u}"/>`;
+}
+function art(p,side){
+  const L=p[side];if(!L.img)return null;
+  const[bx,by,bw,bh]=curBox(p,side);let w,h;
+  if(L.ar>bw/bh){w=bw;h=bw/L.ar}else{h=bh;w=bh*L.ar}
+  w*=L.scale/100;h*=L.scale/100;
+  return{x:bx+bw/2-w/2+L.dx,y:by+bh/2-h/2+L.dy,w,h,cx:bx+bw/2+L.dx,cy:by+bh/2+L.dy,rot:L.rot};
+}
+function photoSvg(p,side,mode,bg,b){
+  const k="m"+(++n),W=1000,H=Math.round(1000/b.ar),L=p[side],a=art(p,side),rich=mode!=="thumb",ex=mode==="export",src=u=>ex?u:burl(u);
+  const size=ex?`width="1500" height="${Math.round(1500/b.ar)}"`:'preserveAspectRatio="xMidYMid meet"';
+  const im=id=>a?`<image ${id} href="${esc(src(L.img))}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" preserveAspectRatio="none" transform="rotate(${a.rot} ${a.cx} ${a.cy})"/>`:"";
+  let guide="";
+  if(mode==="stage"){if(areaMode){const{x,y,w,h}=b.area;guide=`<rect id="arect" x="${x}" y="${y}" width="${w}" height="${h}" fill="var(--acc)" fill-opacity=".14" stroke="var(--acc)" stroke-width="4"/>`}else guide=guideSvg(p,side,W)}
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" ${size} role="img" aria-label="${esc(b.name+", "+side)}"><defs>
+${rich&&a?`<filter id="${k}d" filterUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}"><feImage href="${esc(src(b.shade))}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/><feDisplacementMap in="SourceGraphic" scale="12" xChannelSelector="R" yChannelSelector="G"/></filter><mask id="${k}m" maskUnits="userSpaceOnUse" x="0" y="0" width="${W}" height="${H}" style="mask-type:alpha"><g filter="url(#${k}d)">${im("")}</g></mask>`:""}</defs>
+${bg&&bg!=="none"?`<rect width="${W}" height="${H}" fill="${bg}"/>`:""}
+<image href="${esc(src(b.img))}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none"/>
+${a?`<g ${rich?`filter="url(#${k}d)"`:""} opacity=".95">${im(mode==="stage"?'id="dz"':"")}</g>`:""}
+${a&&rich?`<image href="${esc(src(b.shade))}" x="0" y="0" width="${W}" height="${H}" preserveAspectRatio="none" mask="url(#${k}m)" style="mix-blend-mode:hard-light" opacity=".8" pointer-events="none"/>`:""}
+${guide}</svg>`;
+}
+async function makeShade(src){
+  const im=await loadImg(src),m=Math.min(1,900/Math.max(im.naturalWidth,im.naturalHeight)),w=Math.round(im.naturalWidth*m),h=Math.round(im.naturalHeight*m);
+  const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d");x.drawImage(im,0,0,w,h);
+  const d=x.getImageData(0,0,w,h),A=d.data;
+  const sm=document.createElement("canvas");sm.width=Math.max(1,Math.round(w/24));sm.height=Math.max(1,Math.round(h/24));const sx=sm.getContext("2d");sx.imageSmoothingQuality="high";sx.drawImage(c,0,0,sm.width,sm.height);
+  const bl=document.createElement("canvas");bl.width=w;bl.height=h;const bx=bl.getContext("2d");bx.imageSmoothingQuality="high";bx.drawImage(sm,0,0,w,h);const B=bx.getImageData(0,0,w,h).data;
+  for(let i=0;i<A.length;i+=4){const l=.299*A[i]+.587*A[i+1]+.114*A[i+2],lb=.299*B[i]+.587*B[i+1]+.114*B[i+2];const v=Math.max(0,Math.min(255,128+(l-lb)*1.7));A[i]=A[i+1]=A[i+2]=v;A[i+3]=255}
+  x.putImageData(d,0,0);return c.toDataURL("image/jpeg",.9);
+}
+const nearest=(r,g,b)=>COLORS.reduce((best,c)=>{const[a1,a2,a3]=hx(c[1]),d=(a1-r)**2+(a2-g)**2+(a3-b)**2;return d<best[0]?[d,c[1]]:best},[1e9,COLORS[0][1]])[1];
+function svgOf(p,side,mode,bg){
+  {const ph=photoFor(p,side);if(ph)return photoSvg(p,side,mode,bg,ph)}
+  const F=side==="front",c=p.color,s=shape(p.garment,F),k="m"+(++n),dark=lum(c)<.3,mid=lum(c)<.55;
+  const sm=shade(c,dark?.16:-.16),rib=shade(c,dark?.07:-.07),rich=mode!=="thumb";
+  const a=art(p,side),L=p[side];
+  const href=a?(mode==="export"?L.img:burl(L.img)):"";
+  const des=a?`<g clip-path="url(#${k}b)"><g ${rich?`filter="url(#${k}d)"`:""}><image ${mode==="stage"?'id="dz"':''} href="${esc(href)}" x="${a.x}" y="${a.y}" width="${a.w}" height="${a.h}" preserveAspectRatio="none" transform="rotate(${a.rot} ${a.cx} ${a.cy})" opacity="${dark?.93:.96}"/></g></g>`:"";
+  const st=(d,w,col,op,f,extra="")=>`<path d="${d}" fill="none" stroke="${col}" stroke-opacity="${op}" stroke-width="${w}" stroke-linecap="round" ${f?`filter="url(#${k}${f})"`:""} ${extra}/>`;
+  let top="";
+  if(s.top==="front")top=`<path d="M180,64 C178,-6 322,-6 320,64 C300,106 200,106 180,64Z" fill="${shade(c,.03)}" stroke="${sm}" stroke-width=".8"/>
+<path d="M196,62 C198,10 302,10 304,62 C288,92 212,92 196,62Z" fill="url(#${k}i)"/>
+${st("M188,62 C188,4 312,4 312,62 C296,98 204,98 188,62Z",1.2,sm,1,"",'stroke-dasharray="3 2.5"')}
+${rich?`<g style="mix-blend-mode:multiply">${st("M182,70 C200,104 300,104 318,70",10,"#000",.25,"f2")}${st("M168,385 L138,488",8,"#000",.28,"f2")}${st("M332,385 L362,488",8,"#000",.28,"f2")}</g>`:""}
+<g fill="${shade(c,dark?.35:-.3)}"><circle cx="228" cy="96" r="5"/><circle cx="272" cy="96" r="5"/></g>
+<g stroke="${dark?"#e9e7e2":shade(c,-.35)}" stroke-width="4.5" stroke-linecap="round" fill="none"><path d="M228,96 C226,120 227,146 224,168"/><path d="M272,96 C274,122 272,146 276,168"/></g>
+<g fill="${dark?"#bdbab4":shade(c,-.5)}"><rect x="220" y="164" width="8" height="14" rx="2"/><rect x="272" y="164" width="8" height="14" rx="2"/></g>
+${st("M168,385 L332,385 L362,488 L138,488 Z",1.6,sm,1,"",'stroke-dasharray="3 2.5" stroke-linejoin="round"')}${st("M172,390 L328,390 L356,484 L144,484 Z",1.2,sm,.7,"",'stroke-dasharray="3 2.5" stroke-linejoin="round"')}`;
+  if(s.top==="back")top=`${rich?`<g style="mix-blend-mode:multiply">${st("M182,120 C200,176 300,176 318,120",14,"#000",.3,"f")}</g>`:""}<path d="M172,64 C162,6 338,6 328,64 C322,124 292,164 250,170 C208,164 178,124 172,64Z" fill="${shade(c,.03)}" stroke="${sm}" stroke-width=".8"/>
+${rich?`<g style="mix-blend-mode:multiply">${st("M200,40 C196,90 215,130 245,160",16,"#000",.14,"f")}</g><g style="mix-blend-mode:screen">${st("M290,40 C298,90 290,125 268,150",14,"#fff",.12,"f")}</g>`:""}
+${st("M247,14 L247,168",1.2,sm,1,"",'stroke-dasharray="3 2.5"')}${st("M253,14 L253,168",1.2,sm,1,"",'stroke-dasharray="3 2.5"')}`;
+  const all=[s.body,...s.sleeves,...s.cuffs].map(d=>`<path d="${d}"/>`).join("");
+  const guide=mode==="stage"?guideSvg(p,side,500):"";
+  const size=mode==="export"?'width="1500" height="1800"':'preserveAspectRatio="xMidYMid meet"';
+  const folds=[...s.folds,...s.sfolds];
+  return`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 -40 500 600" ${size} role="img" aria-label="${esc(GAR[p.garment]+", "+cname(c)+", "+side)}">
+<defs><clipPath id="${k}a">${all}</clipPath><clipPath id="${k}b"><path d="${s.body}"/></clipPath>
+<linearGradient id="${k}h" gradientUnits="userSpaceOnUse" x1="100" x2="400"><stop offset="0" stop-opacity="${mid?.3:.16}"/><stop offset=".22" stop-opacity="0"/><stop offset=".78" stop-opacity="0"/><stop offset="1" stop-opacity="${mid?.3:.16}"/></linearGradient>
+<linearGradient id="${k}v" gradientUnits="userSpaceOnUse" y1="-20" y2="550" x1="0" x2="0"><stop offset="0" stop-color="#fff" stop-opacity=".12"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".82" stop-opacity="0"/><stop offset="1" stop-opacity=".2"/></linearGradient>
+<radialGradient id="${k}i" cx=".5" cy=".7" r=".6"><stop offset="0" stop-color="${shade(c,-.75)}"/><stop offset="1" stop-color="${shade(c,-.45)}"/></radialGradient>
+<filter id="${k}f" filterUnits="userSpaceOnUse" x="-50" y="-90" width="600" height="700"><feGaussianBlur stdDeviation="10"/></filter>
+<filter id="${k}f2" filterUnits="userSpaceOnUse" x="-50" y="-90" width="600" height="700"><feGaussianBlur stdDeviation="2.6"/></filter>
+<filter id="${k}s" filterUnits="userSpaceOnUse" x="-50" y="-90" width="600" height="700"><feGaussianBlur stdDeviation="9"/></filter>
+<filter id="${k}d" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency=".007 .012" numOctaves="1" seed="7"/><feDisplacementMap in="SourceGraphic" scale="3.5" xChannelSelector="R" yChannelSelector="G"/></filter>
+<filter id="${k}n" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="1.4 .8" numOctaves="2" seed="3"/><feColorMatrix type="saturate" values="0"/></filter></defs>
+${bg&&bg!=="none"?`<rect x="0" y="-40" width="500" height="600" fill="${bg}"/>`:""}
+${rich?`<g filter="url(#${k}s)" opacity="${dark?.35:.22}" transform="translate(0,10)">${all.replace(/<path /g,'<path fill="#000" ')}</g>`:""}
+<ellipse cx="250" cy="548" rx="175" ry="10" fill="#000" opacity=".14" ${rich?`filter="url(#${k}f)"`:""}/>
+${s.under?`<path d="${s.under}" fill="${shade(c,s.underFill)}"/>`:""}
+${s.straps.filter(x=>!x.over).map(x=>st(x.d,x.w,shade(c,-.25),1,"",'stroke-linecap="butt"')).join("")}${s.label?`<path d="M239,31 h22 v15 h-22z" fill="${dark?"#d9d6cf":"#fbfaf7"}" opacity=".9"/><path d="M239,31 h22 v15 h-22z" fill="none" stroke="#000" stroke-opacity=".15"/>`:""}
+${s.sleeves.map(d=>`<path d="${d}" fill="${c}"/>`).join("")}
+<path d="${s.body}" fill="${c}"/>
+${s.cuffs.map(d=>`<path d="${d}" fill="${shade(c,dark?.04:-.05)}"/>`).join("")}
+${des}
+<g clip-path="url(#${k}a)" pointer-events="none">
+<rect x="0" y="-40" width="500" height="600" fill="url(#${k}h)"/><rect x="0" y="-40" width="500" height="600" fill="url(#${k}v)"/>
+${rich?`<g style="mix-blend-mode:multiply">${folds.map(d=>st(d,22,"#000",dark?.25:.1,"f")).join("")}${folds.map(d=>st(d,4,"#000",dark?.25:.1,"f2")).join("")}${s.arms?`<ellipse cx="118" cy="205" rx="16" ry="52" fill="#000" fill-opacity=".16" filter="url(#${k}f)"/><ellipse cx="382" cy="205" rx="16" ry="52" fill="#000" fill-opacity=".16" filter="url(#${k}f)"/>`:""}</g>
+<g style="mix-blend-mode:screen">${s.lights.map(d=>st(d,6,"#fff",dark?.07:.15,"f2")).join("")}${s.lights.map(d=>st(d,24,"#fff",dark?.04:.1,"f")).join("")}<ellipse cx="225" cy="200" rx="80" ry="70" fill="#fff" fill-opacity="${dark?.06:.12}" filter="url(#${k}f)"/></g>
+<rect x="0" y="-40" width="500" height="600" filter="url(#${k}n)" opacity="${heather(c)?.24:mid?.1:.14}" style="mix-blend-mode:${mid?"screen":"multiply"}"/>`:""}
+${s.bands.map(b=>st(b.d,b.w,rib,b.op??1,"",'stroke-linecap="butt"')+(rich?st(b.d,b.w,sm,b.dop??.55,"",'stroke-linecap="butt" stroke-dasharray="1 1.8"'):"")).join("")}
+</g>
+${s.extra?s.extra(c,sm,st,dark):""}${s.straps.filter(x=>x.over).map(x=>st(x.d,x.w+3,"#000",.15,rich?"f2":"",'stroke-linecap="butt"')+st(x.d,x.w,shade(c,-.03),1,"",'stroke-linecap="butt"')+st(x.d,1.2,sm,1,"",'stroke-dasharray="3 2.5" stroke-linecap="butt"')).join("")}${s.seams.map(d=>st(d,1.2,sm,1,"",'stroke-dasharray="3 2.5" stroke-linecap="butt"')).join("")}
+${s.collar&&s.top===""?st(s.collar,1.1,sm,1,"",'stroke-dasharray="3 2.5" transform="translate(0,7)"'):""}
+${top}${guide}</svg>`;
+}
+
+/* rendering */
+function renderStage(){
+  const L=S[S.side];
+  $("#stage").innerHTML=svgOf(S,S.side,"stage")+(L.img||areaMode?"":`<label class="empty" for="file">+ Add a ${S.side} design</label>`);
+  $("#stage").classList.toggle("area",areaMode);$("#stage").classList.toggle("edit",areaEdit);
+  $("#moveArea").setAttribute("aria-pressed",areaEdit);$("#moveArea").textContent=areaEdit?"Done moving":"Move print area";
+  {const L=S[S.side];$("#resetArea").disabled=!(L.area&&L.area.k===areaKey(S,S.side))}
+  $("#hint").textContent=areaMode?"Drag a box over the spot where prints can go on this photo.":areaEdit?"Drag the box to move the print area. Drag the corner dot to resize it.":(matchMedia("(pointer:coarse)").matches?"Drag the design with your finger to move it.":"Drag the design to move it. Arrow keys nudge it (hold Shift for bigger steps).");
+}
+function renderShelf(){
+  $("#shelf").innerHTML=ITEMS.map(p=>`<button class="item" data-id="${esc(p.id)}" aria-current="${p===S}">${svgOf(p,"front","thumb")}<span>${esc(p.title||"Untitled")}</span></button>`).join("");
+}
+function renderShop(){
+  const has=s=>!!S[s].img,sides=["front","back"].filter(has);
+  if(!sides.includes(shopSide))shopSide=sides[0]||"front";
+  const paras=(S.desc||"").split(/\n\s*\n/).filter(t=>t.trim()).map(t=>`<p>${esc(t).replace(/\n/g,"<br>")}</p>`).join("")||`<p style="color:var(--mute)">Your description shows here.</p>`;
+  const pr=parseFloat(S.price);
+  $("#shop").innerHTML=`<div class="img">${svgOf(S,shopSide,"shop")}</div>
+  ${sides.length>1?`<div class="thumbs">${sides.map(s=>`<button data-ss="${s}" aria-pressed="${s===shopSide}" aria-label="${s}">${svgOf(S,s,"thumb")}</button>`).join("")}</div>`:""}
+  <div class="pinfo"><h3>${esc(S.title||"Untitled")}</h3><div class="price">${isNaN(pr)?"$—":"$"+pr.toFixed(2)} USD</div>
+  <div class="lbl">Color: <b>${esc(cname(S.color))}</b></div><div class="dots">${S.offered.map(h=>`<button data-dot="${h}" style="background:${h}" aria-label="${esc(cname(h))}" aria-pressed="${h===S.color}"></button>`).join("")}</div>
+  <div class="lbl">Size</div><div class="sizes">${S.sizes.map(z=>`<span>${z}</span>`).join("")||'<span>Pick sizes</span>'}</div>
+  <button class="cart" tabindex="-1">Add to cart</button>
+  <div class="desc">${paras}</div>
+  <p class="tagline">${esc(PTYPE[S.garment])} · ${esc(S.method)}${S.tags?" · "+esc(S.tags):""}</p></div>`;
+}
+function syncUI(){
+  const L=S[S.side];
+  $("#sides").querySelectorAll("button").forEach(b=>{b.setAttribute("aria-pressed",b.dataset.side===S.side);b.innerHTML=(b.dataset.side==="front"?"Front":"Back")+(S[b.dataset.side].img?'<span class="dot" title="Has a design"></span>':"")});
+  $("#garments").innerHTML=Object.entries(GAR).map(([g,t])=>`<button data-g="${g}" aria-pressed="${g===S.garment}">${t}</button>`).join("");
+  $("#swatches").innerHTML=COLORS.map(([nm,h])=>`<button data-c="${h}" style="background:${h}" title="${nm}" aria-label="${nm}" aria-pressed="${h===S.color}"></button>`).join("");
+  $("#curcolor").innerHTML=`Color: <b>${esc(cname(S.color))}</b>`;
+  $("#custom").value=S.color;
+  $("#places").innerHTML=Object.entries(places(S.garment,S.side)).map(([k,t])=>`<button data-p="${k}" aria-pressed="${k===L.place}">${t}</button>`).join("");
+  $("#scale").value=L.scale;$("#scaleo").textContent=L.scale+"%";
+  $("#rot").value=L.rot;$("#roto").textContent=L.rot+"°";
+  ["scale","rot","center","knock","clear"].forEach(i=>$("#"+i).disabled=!L.img);
+  $("#knock").checked=L.knock;$("#knock").disabled=!L.img||/svg/.test((L.orig||"").slice(0,30));
+  $("#fname").textContent=L.img?`On the ${S.side}: ${L.name||"design"}`:`Nothing on the ${S.side} yet.`;
+  $("#dropt").textContent=L.img?"Swap the design":"Drop a design here or tap to choose";
+  for(const f of["title","price","method","desc","tags"])if(document.activeElement!==$("#"+f))$("#"+f).value=S[f];
+  $("#sizes").innerHTML=SIZES.map(z=>`<button data-z="${z}" aria-pressed="${S.sizes.includes(z)}">${z}</button>`).join("");
+  $("#offered").innerHTML=COLORS.concat(COLORS.some(c=>c[1]===S.color)?[]:[["Custom",S.color]]).map(([nm,h])=>`<button data-o="${h}" style="background:${h}" title="${nm}" aria-label="${nm}" aria-pressed="${S.offered.includes(h)}"></button>`).join("");
+  const nc=S.offered.length,ns=S.sizes.length;
+  $("#sum").textContent=`${nc} color${nc===1?"":"s"} × ${ns} size${ns===1?"":"s"} = ${nc*ns} variant${nc*ns===1?"":"s"} in Shopify`;
+  $("#samplenote").hidden=S.id!=="sample";
+  $("#undo").disabled=!hist.length;
+}
+function renderBlanks(){
+  const ph=photoFor(S,S.side);
+  $("#usep").checked=S.usePhotos!==false;
+  $("#blanks").innerHTML=BLANKS.map(b=>`<button data-b="${esc(b.id)}" aria-pressed="${!!ph&&ph.id===b.id}" title="${esc(b.name)}"><img src="${esc(burl(b.img))}" alt=""><span>${esc(cname(b.color))} ${esc(GAR[b.garment]||"")}, ${b.side}</span></button>`).join("");
+  $("#bstat").textContent=!BLANKS.length?"":S.usePhotos===false?"Showing the drawn blank.":ph?`Showing your photo “${ph.name}”.`:`No photo for ${cname(S.color)} ${GAR[S.garment]} (${S.side}) yet, so this is the drawn one.`;
+  $("#bedit").innerHTML=ph?`<div class="bed"><label class="f" style="grid-column:1/-1"><span>Photo name</span><input id="bname" value="${esc(ph.name)}" autocomplete="off"></label>
+  <label class="f"><span>Type</span><select id="bgar">${Object.entries(GAR).map(([g,t])=>`<option value="${g}" ${g===ph.garment?"selected":""}>${t}</option>`).join("")}</select></label>
+  <label class="f"><span>Side</span><select id="bside"><option value="front" ${ph.side==="front"?"selected":""}>Front</option><option value="back" ${ph.side==="back"?"selected":""}>Back</option></select></label>
+  <label class="f" style="grid-column:1/-1"><span>Blank color</span><select id="bcol">${COLORS.map(([nm,h])=>`<option value="${h}" ${h===ph.color?"selected":""}>${nm}</option>`).join("")}</select></label></div>
+  <div class="row"><button id="barea">Redraw print area</button><button id="bdel">Delete photo</button></div>`:"";
+}
+const all=()=>{renderStage();renderShelf();renderShop();syncUI();renderBlanks()};
+function snap(){hist.push({id:S.id,p:{...S,front:{...S.front},back:{...S.back},sizes:[...S.sizes],offered:[...S.offered]}});if(hist.length>40)hist.shift()}
+function change(fn){snap();fn();S.updated=Date.now();save();all()}
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove("on"),2200)};
+
+/* files */
+const readURL=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=rej;r.readAsDataURL(f)});
+const loadImg=src=>new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src});
+async function takeFile(f){
+  if(!f)return;
+  if(!/^image\/(png|jpeg|webp|svg\+xml)$/.test(f.type)){toast("That file type won't open here. Export a PNG, JPG or SVG.");return}
+  try{
+    let d=await readURL(f);const im=await loadImg(d);
+    let w=im.naturalWidth||1000,h=im.naturalHeight||1000;
+    if(f.type!=="image/svg+xml"&&Math.max(w,h)>2400){const m=2400/Math.max(w,h);const cv=document.createElement("canvas");cv.width=Math.round(w*m);cv.height=Math.round(h*m);cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);d=cv.toDataURL("image/png")}
+    change(()=>Object.assign(S[S.side],{img:d,orig:d,ar:w/h,knock:false,name:f.name,scale:100,rot:0,dx:0,dy:0}));
+    if(f.type==="image/jpeg")toast("JPG added. Tick “Remove white background” if it has a white box.");
+  }catch(e){toast("Couldn't read that image. Try exporting it again as PNG.")}
+}
+async function knockout(L){
+  const im=await loadImg(L.orig);const cv=document.createElement("canvas");cv.width=im.naturalWidth;cv.height=im.naturalHeight;
+  const x=cv.getContext("2d");x.drawImage(im,0,0);const d=x.getImageData(0,0,cv.width,cv.height),a=d.data;
+  for(let i=0;i<a.length;i+=4){const m=Math.min(a[i],a[i+1],a[i+2]);if(m>238)a[i+3]=0;else if(m>205)a[i+3]=Math.round(a[i+3]*(238-m)/33)}
+  x.putImageData(d,0,0);return cv.toDataURL("image/png");
+}
+
+/* events */
+$("#file").addEventListener("change",e=>{takeFile(e.target.files[0]);e.target.value=""});
+for(const el of[$("#drop"),$("#stage")]){
+  el.addEventListener("dragover",e=>{e.preventDefault();$("#drop").classList.add("over")});
+  el.addEventListener("dragleave",()=>$("#drop").classList.remove("over"));
+  el.addEventListener("drop",e=>{e.preventDefault();$("#drop").classList.remove("over");takeFile(e.dataTransfer.files[0])});
+}
+$("#knock").addEventListener("change",async e=>{const L=S[S.side],on=e.target.checked;let img=L.orig;if(on){try{img=await knockout(L)}catch(x){toast("Couldn't clean that one.");return}}change(()=>{L.knock=on;L.img=img})});
+$("#clear").addEventListener("click",()=>change(()=>{S[S.side]={...layer(),place:S[S.side].place}}));
+const RM=matchMedia("(prefers-reduced-motion: reduce)").matches,P="perspective(1400px) ";
+function flipTo(side){
+  if(side===S.side)return;
+  const go=()=>{S.side=side;shopSide=side;areaMode=false;all()},sv=stage.querySelector("svg");
+  if(RM||!sv){go();return}
+  const dir=side==="back"?1:-1;
+  sv.style.transition="transform .2s ease-in";sv.style.transform=P+`rotateY(${90*dir}deg)`;
+  setTimeout(()=>{go();const nv=stage.querySelector("svg");if(!nv)return;nv.style.transition="none";nv.style.transform=P+`rotateY(${-90*dir}deg)`;nv.getBoundingClientRect();nv.style.transition="transform .24s ease-out";nv.style.transform="";setTimeout(()=>{nv.style.transition=""},320)},200);
+}
+$("#sides").addEventListener("click",e=>{const b=e.target.closest("button");if(b)flipTo(b.dataset.side)});
+stage.addEventListener("pointermove",e=>{
+  if(drag||pdrag||arect||areaEdit||areaMode||RM||e.pointerType!=="mouse")return;
+  const sv=stage.querySelector("svg"),R=stage.getBoundingClientRect();if(!sv)return;
+  const x=(e.clientX-R.left)/R.width-.5,y=(e.clientY-R.top)/R.height-.5;
+  sv.style.transition="transform .12s ease-out";sv.style.transform=P+`rotateY(${(x*7).toFixed(2)}deg) rotateX(${(-y*5).toFixed(2)}deg)`;
+});
+stage.addEventListener("pointerleave",()=>{const sv=stage.querySelector("svg");if(sv&&!drag&&!pdrag){sv.style.transition="transform .3s ease-out";sv.style.transform=""}});
+$("#garments").addEventListener("click",e=>{const b=e.target.closest("button");if(b)change(()=>S.garment=b.dataset.g)});
+const pickColor=h=>change(()=>{S.color=h;if(!S.offered.includes(h))S.offered.push(h)});
+$("#swatches").addEventListener("click",e=>{const b=e.target.closest("button");if(b)pickColor(b.dataset.c)});
+$("#custom").addEventListener("change",e=>pickColor(e.target.value));
+$("#places").addEventListener("click",e=>{const b=e.target.closest("button");if(b)change(()=>Object.assign(S[S.side],{place:b.dataset.p,dx:0,dy:0,area:null}))});
+for(const[id,key,u]of[["scale","scale","%"],["rot","rot","°"]]){
+  const r=$("#"+id);
+  r.addEventListener("pointerdown",snap);r.addEventListener("keydown",snap);
+  r.addEventListener("input",()=>{S[S.side][key]=+r.value;$("#"+id+"o").textContent=r.value+u;renderStage()});
+  r.addEventListener("change",()=>{S.updated=Date.now();save();renderShelf();renderShop();$("#undo").disabled=!hist.length});
+}
+$("#center").addEventListener("click",()=>change(()=>Object.assign(S[S.side],{dx:0,dy:0,rot:0})));
+$("#moveArea").addEventListener("click",()=>{areaEdit=!areaEdit;areaMode=false;renderStage();if(areaEdit&&matchMedia("(max-width:760px)").matches)stage.scrollIntoView({block:"nearest"})});
+$("#resetArea").addEventListener("click",()=>change(()=>{S[S.side].area=null}));
+$("#guide").addEventListener("change",e=>{showGuide=e.target.checked;renderStage()});
+
+let drag=null;
+
+const svgPt=(svg,e)=>{const pt=svg.createSVGPoint();pt.x=e.clientX;pt.y=e.clientY;return pt.matrixTransform(svg.getScreenCTM().inverse())};
+stage.addEventListener("pointerdown",e=>{
+  {const sv=stage.querySelector("svg");if(sv){sv.style.transition="none";sv.style.transform=""}}
+  if(areaMode){const ph=photoFor(S,S.side),svg=stage.querySelector("svg");if(!ph||!svg){areaMode=false;renderStage();return}const q=svgPt(svg,e);arect={b:ph,svg,x0:q.x,y0:q.y,r:null};stage.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(areaEdit){const svg=stage.querySelector("svg");if(!svg)return;const q=svgPt(svg,e),r=curBox(S,S.side),u=svg.viewBox.baseVal.width/500;
+    const onH=Math.hypot(q.x-(r[0]+r[2]),q.y-(r[1]+r[3]))<22*u,inR=q.x>=r[0]&&q.x<=r[0]+r[2]&&q.y>=r[1]&&q.y<=r[1]+r[3];
+    if(!onH&&!inR)return;snap();pdrag={svg,q0:q,r0:[...r],mode:onH?"size":"move",u};stage.setPointerCapture(e.pointerId);e.preventDefault();return}
+  if(e.target.id!=="dz")return;
+  const svg=stage.querySelector("svg"),L=S[S.side];
+  snap();drag={x:e.clientX,y:e.clientY,dx:L.dx,dy:L.dy,k:1/svg.getScreenCTM().a};stage.setPointerCapture(e.pointerId);
+});
+stage.addEventListener("pointermove",e=>{
+  if(arect){const q=svgPt(arect.svg,e),r=[Math.min(q.x,arect.x0),Math.min(q.y,arect.y0),Math.abs(q.x-arect.x0),Math.abs(q.y-arect.y0)];arect.r=r;const el=$("#arect");if(el)["x","y","width","height"].forEach((a,i)=>el.setAttribute(a,r[i]));return}
+  if(pdrag){const q=svgPt(pdrag.svg,e),[x,y,w,h]=pdrag.r0,ddx=q.x-pdrag.q0.x,ddy=q.y-pdrag.q0.y,m=20*pdrag.u;
+    const r=pdrag.mode==="move"?[Math.round(x+ddx),Math.round(y+ddy),w,h]:[x,y,Math.round(Math.max(m,w+ddx)),Math.round(Math.max(m,h+ddy))];
+    const L=S[S.side];L.area={k:areaKey(S,S.side),r};
+    const pr=$("#parect"),ph=$("#pah");if(pr){pr.setAttribute("x",r[0]);pr.setAttribute("y",r[1]);pr.setAttribute("width",r[2]);pr.setAttribute("height",r[3])}if(ph){ph.setAttribute("cx",r[0]+r[2]);ph.setAttribute("cy",r[1]+r[3])}
+    const a=art(S,S.side),dz=$("#dz");if(a&&dz){dz.setAttribute("x",a.x);dz.setAttribute("y",a.y);dz.setAttribute("width",a.w);dz.setAttribute("height",a.h);dz.setAttribute("transform",`rotate(${a.rot} ${a.cx} ${a.cy})`)}
+    return}
+  if(!drag)return;const L=S[S.side];
+  L.dx=Math.round(drag.dx+(e.clientX-drag.x)*drag.k);L.dy=Math.round(drag.dy+(e.clientY-drag.y)*drag.k);
+  const a=art(S,S.side),dz=$("#dz");
+  dz.setAttribute("x",a.x);dz.setAttribute("y",a.y);dz.setAttribute("transform",`rotate(${a.rot} ${a.cx} ${a.cy})`);
+});
+const endDrag=()=>{if(pdrag){pdrag=null;S.updated=Date.now();save();all();return}
+  if(arect){const{b,r}=arect;arect=null;if(r&&r[2]>30&&r[3]>30){b.area={x:Math.round(r[0]),y:Math.round(r[1]),w:Math.round(r[2]),h:Math.round(r[3])};dbPut(b,"blanks");Object.assign(S[S.side],{dx:0,dy:0,area:null});areaMode=false;all();toast("Print area set.")}return}
+  if(!drag)return;drag=null;S.updated=Date.now();save();renderShelf();renderShop();$("#undo").disabled=!hist.length};
+stage.addEventListener("pointerup",endDrag);stage.addEventListener("pointercancel",endDrag);
+stage.addEventListener("keydown",e=>{
+  const m={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]}[e.key];
+  if(!m||!S[S.side].img)return;e.preventDefault();const st=e.shiftKey?10:2;
+  change(()=>{S[S.side].dx+=m[0]*st;S[S.side].dy+=m[1]*st});stage.focus();
+});
+
+for(const f of["title","price","desc","tags","method"]){
+  const el=$("#"+f);
+  el.addEventListener("focus",snap);
+  el.addEventListener(f==="method"?"change":"input",()=>{S[f]=el.value;S.updated=Date.now();save();renderShop();if(f==="title")renderShelf();$("#undo").disabled=!hist.length});
+}
+$("#sizes").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const z=b.dataset.z;change(()=>{S.sizes=S.sizes.includes(z)?S.sizes.filter(x=>x!==z):SIZES.filter(x=>x===z||S.sizes.includes(x))})});
+$("#offered").addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const h=b.dataset.o;change(()=>{if(S.offered.includes(h)){if(S.offered.length>1)S.offered=S.offered.filter(x=>x!==h);if(S.color===h)S.color=S.offered[0]}else S.offered.push(h)})});
+$("#shop").addEventListener("click",e=>{const d=e.target.closest("[data-dot]"),t=e.target.closest("[data-ss]");if(d)change(()=>S.color=d.dataset.dot);if(t){shopSide=t.dataset.ss;renderShop()}});
+$("#shelf").addEventListener("click",e=>{const b=e.target.closest(".item");if(!b)return;S=ITEMS.find(p=>p.id===b.dataset.id)||S;shopSide=S.side;all()});
+$("#new").addEventListener("click",()=>{const p=blank();ITEMS.unshift(p);S=p;shopSide="front";dbPut(p);all();window.scrollTo({top:0,behavior:"smooth"});toast("New item. Drop in a design to start.")});
+$("#dup").addEventListener("click",()=>{const p=JSON.parse(JSON.stringify(S));p.id=uid();p.title=(S.title||"Untitled")+" copy";p.updated=Date.now();ITEMS.splice(ITEMS.indexOf(S)+1,0,p);S=p;dbPut(p);all();toast("Duplicated. Change the blank or color for a new version.")});
+function undo(){const h=hist.pop();if(!h)return;const i=ITEMS.findIndex(p=>p.id===h.id);if(i<0)return undo();ITEMS[i]=h.p;S=h.p;save();all()}
+$("#undo").addEventListener("click",undo);
+document.addEventListener("keydown",e=>{if((e.metaKey||e.ctrlKey)&&e.key==="z"&&!/INPUT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
+
+/* delete lives on long-press of shelf item? keep it simple: a button in the listing area */
+const del=document.createElement("button");del.textContent="Delete this item";del.style.marginLeft="8px";$("#copy").after(del);
+del.addEventListener("click",()=>{
+  if(del.dataset.arm!=="1"){del.dataset.arm="1";del.textContent="Tap again to delete";setTimeout(()=>{del.dataset.arm="";del.textContent="Delete this item"},3000);return}
+  del.dataset.arm="";del.textContent="Delete this item";
+  if(S.id==="sample")try{localStorage.setItem("ms-nosample","1")}catch(e){}
+  const i=ITEMS.indexOf(S);ITEMS.splice(i,1);dbDel(S.id);hist=hist.filter(h=>h.id!==S.id);
+  if(!ITEMS.length)ITEMS.push(blank());S=ITEMS[Math.max(0,i-1)];all();toast("Item deleted.");
+});
+
+$("#copy").addEventListener("click",async()=>{
+  const txt=[S.title,"$"+(parseFloat(S.price)||0).toFixed(2),"",S.desc,"","Colors: "+S.offered.map(cname).join(", "),"Sizes: "+S.sizes.join(", "),"Product type: "+PTYPE[S.garment],"Print: "+S.method,S.tags?"Tags: "+S.tags:""].filter((l,i,a)=>!(l===""&&a[i-1]==="")).join("\n").trim();
+  try{await navigator.clipboard.writeText(txt);toast("Listing copied. Paste it into Shopify.")}
+  catch(e){const t=document.createElement("textarea");t.value=txt;document.body.appendChild(t);t.select();try{document.execCommand("copy");toast("Listing copied.")}catch(x){toast("Couldn't copy here.")}t.remove()}
+});
+
+$("#bfile").addEventListener("change",async e=>{
+  const f=e.target.files[0];e.target.value="";if(!f)return;
+  if(!/^image\/(png|jpeg|webp)$/.test(f.type)){toast("Use a JPG, PNG or WebP photo.");return}
+  toast("Preparing the photo…");
+  try{
+    const im=await loadImg(await readURL(f)),m=Math.min(1,1800/Math.max(im.naturalWidth,im.naturalHeight));
+    const cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*m);cv.height=Math.round(im.naturalHeight*m);const x=cv.getContext("2d");x.drawImage(im,0,0,cv.width,cv.height);
+    const img=f.type==="image/png"?cv.toDataURL("image/png"):cv.toDataURL("image/jpeg",.92);
+    const px=x.getImageData(Math.round(cv.width*.4),Math.round(cv.height*.45),Math.max(1,Math.round(cv.width*.2)),Math.max(1,Math.round(cv.height*.15))).data;
+    let r=0,g=0,bb=0,c=0;for(let i=0;i<px.length;i+=4){if(px[i+3]<200)continue;r+=px[i];g+=px[i+1];bb+=px[i+2];c++}
+    const ar=cv.width/cv.height,H=1000/ar;
+    const b={id:uid(),name:f.name.replace(/\.[^.]+$/,""),garment:S.garment,side:S.side,color:c?nearest(r/c,g/c,bb/c):S.color,img,ar,shade:await makeShade(img),area:{x:320,y:Math.round(H*.27),w:360,h:Math.round(H*.4)},added:Date.now()};
+    BLANKS.unshift(b);dbPut(b,"blanks");
+    areaMode=true;areaEdit=false;
+    change(()=>{S.color=b.color;S.usePhotos=true;S.pin={...(S.pin||{}),[b.side]:b.id};if(!S.offered.includes(b.color))S.offered.push(b.color);Object.assign(S[b.side],{dx:0,dy:0})});
+    toast("Check the tags below, then drag a box where prints go.");
+  }catch(err){areaMode=false;toast("Couldn't read that photo.")}
+});
+$("#blanks").addEventListener("click",e=>{const t=e.target.closest("[data-b]");if(!t)return;const b=BLANKS.find(x=>x.id===t.dataset.b);if(!b)return;shopSide=b.side;change(()=>{S.garment=b.garment;S.color=b.color;S.side=b.side;S.usePhotos=true;S.pin={...(S.pin||{}),[b.side]:b.id};if(!S.offered.includes(b.color))S.offered.push(b.color)})});
+$("#usep").addEventListener("change",e=>change(()=>S.usePhotos=e.target.checked));
+$("#bedit").addEventListener("change",e=>{const b=photoFor(S,S.side),t=e.target;if(!b||!["bgar","bside","bcol"].includes(t.id))return;
+  if(t.id==="bgar")b.garment=t.value;if(t.id==="bside")b.side=t.value;if(t.id==="bcol")b.color=t.value;dbPut(b,"blanks");shopSide=b.side;
+  change(()=>{S.garment=b.garment;S.side=b.side;S.color=b.color;S.pin={...(S.pin||{}),[b.side]:b.id};if(!S.offered.includes(b.color))S.offered.push(b.color)})});
+$("#bedit").addEventListener("input",e=>{if(e.target.id!=="bname")return;const b=photoFor(S,S.side);if(b){b.name=e.target.value;dbPut(b,"blanks")}});
+$("#bedit").addEventListener("click",e=>{const b=photoFor(S,S.side),t=e.target;if(!b)return;
+  if(t.id==="barea"){areaMode=true;areaEdit=false;renderStage();stage.scrollIntoView({block:"nearest",behavior:"smooth"})}
+  if(t.id==="bdel"){if(t.dataset.arm!=="1"){t.dataset.arm="1";t.textContent="Tap again to delete";return}BLANKS=BLANKS.filter(x=>x!==b);dbDel(b.id,"blanks");all();toast("Photo removed.")}});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&(areaMode||areaEdit)){areaMode=false;areaEdit=false;arect=null;renderStage()}});
+
+/* export */
+let dl=null,lastBlob=null;
+async function makeImage(){
+  const svg=svgOf(S,S.side,"export",$("#bgsel").value);
+  const u=URL.createObjectURL(new Blob([svg],{type:"image/svg+xml"}));
+  try{const im=await loadImg(u);const cv=document.createElement("canvas");const ph=photoFor(S,S.side),H=ph?Math.round(1500/ph.ar):1800;cv.width=1500;cv.height=H;cv.getContext("2d").drawImage(im,0,0,1500,H);$("#msz").textContent="1500 × "+H+" px";
+    $("#mimg").src=cv.toDataURL("image/png");lastBlob=await new Promise(r=>cv.toBlob(r,"image/png"));}
+  catch(e){toast("Couldn't build the image.")}finally{URL.revokeObjectURL(u)}
+}
+const fname=()=>((S.title||"mockup").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")||"mockup")+"-"+cname(S.color).toLowerCase().replace(/\s+/g,"-")+"-"+S.side+".png";
+$("#export").addEventListener("click",async()=>{$("#modal").hidden=false;$("#save").hidden=!(dl||!window.claude);await makeImage();$("#mclose").focus()});
+$("#bgsel").addEventListener("change",makeImage);
+$("#mclose").addEventListener("click",()=>{$("#modal").hidden=true;$("#export").focus()});
+$("#modal").addEventListener("click",e=>{if(e.target.id==="modal")$("#modal").hidden=true});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")$("#modal").hidden=true});
+$("#save").addEventListener("click",async()=>{if(!lastBlob)return;if(!dl){const a=document.createElement("a");a.href=URL.createObjectURL(lastBlob);a.download=fname();document.body.appendChild(a);a.click();a.remove();return}try{await dl.save({filename:fname(),data:lastBlob});toast("Saved.")}catch(e){toast("Not saved. You can press and hold or right-click the image instead.")}});
+
+all();
+Promise.all([dbAll(),dbAll("blanks")]).then(([list,bl])=>{BLANKS=bl.sort((a,b)=>b.added-a.added);if(!list.length)all();
+  if(list.length){list.sort((a,b)=>b.updated-a.updated);let gone=false;try{gone=!!localStorage.getItem("ms-nosample")}catch(e){}const keepSample=!gone&&!list.some(p=>p.id==="sample");ITEMS=keepSample?[...list,sample()]:list;S=ITEMS[0];shopSide=S.side;all()}
+});
+try{window.claude?.use?.("downloads").then(d=>{dl=d}).catch(()=>{})}catch(e){}
+}
+</script>
+</body>
+</html>
