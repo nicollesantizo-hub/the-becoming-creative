@@ -106,7 +106,9 @@ export async function cleanHandwriting(file: Blob): Promise<Blob> {
     for (let x = 0; x < W; x++) {
       const p = y * W + x;
       const dark = 1 - lum[p] / Math.max(1, paper(x, y));
-      alpha[p] = Math.min(1, Math.max(0, (dark - 0.14) / 0.3));
+      // Pen ink is far darker than the paper around it; creases and soft shadows are only a
+      // little darker, so they fall below the ramp and disappear.
+      alpha[p] = Math.min(1, Math.max(0, (dark - 0.22) / 0.26));
     }
   }
 
@@ -116,11 +118,12 @@ export async function cleanHandwriting(file: Blob): Promise<Blob> {
   const box = inkBounds(alpha, W, H);
   if (!box) throw new Error("No handwriting found");
   const [minX, minY, maxX, maxY] = box;
+  dropFlecks(alpha, W, H);
   for (let y = 0; y < H; y++) {
     for (let x = 0; x < W; x++) {
       const p = y * W + x;
       const inside = x >= minX && x <= maxX && y >= minY && y <= maxY;
-      const a = inside && alpha[p] > 0.12 ? alpha[p] : 0;
+      const a = inside && alpha[p] > 0.2 ? alpha[p] : 0;
       const i = p * 4;
       d[i] = d[i + 1] = d[i + 2] = 0;
       d[i + 3] = Math.round(a * 255);
@@ -134,6 +137,39 @@ export async function cleanHandwriting(file: Blob): Promise<Blob> {
   const out = canvas(Math.min(W, maxX + pad) - cx, Math.min(H, maxY + pad) - cy);
   out.getContext("2d")!.drawImage(src, cx, cy, out.width, out.height, 0, 0, out.width, out.height);
   return toBlob(out, "image/png");
+}
+
+// Tiny or faint islands of "ink" are paper grain and rule remnants, not pen. A real dot
+// (an i, an accent) is small but solid, so it survives on its darkness.
+function dropFlecks(alpha: Float32Array, W: number, H: number) {
+  const minArea = Math.max(12, Math.round((W * H) / 40000));
+  const seen = new Uint8Array(W * H);
+  const stack: number[] = [];
+  const members: number[] = [];
+  for (let start = 0; start < alpha.length; start++) {
+    if (seen[start] || alpha[start] <= 0.2) continue;
+    members.length = 0;
+    let peak = 0;
+    stack.push(start);
+    seen[start] = 1;
+    while (stack.length) {
+      const p = stack.pop()!;
+      members.push(p);
+      if (alpha[p] > peak) peak = alpha[p];
+      const x = p % W;
+      const y = (p - x) / W;
+      for (let dy = -1; dy <= 1; dy++) {
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const q = ny * W + nx;
+          if (!seen[q] && alpha[q] > 0.2) { seen[q] = 1; stack.push(q); }
+        }
+      }
+    }
+    if (members.length < minArea || peak < 0.6) for (const p of members) alpha[p] = 0;
+  }
 }
 
 // The densest run of rows (and then columns) with real ink, allowing small gaps
@@ -196,9 +232,15 @@ function removeRuledLines(alpha: Float32Array, W: number, H: number) {
       const top = Math.max(0, y - 2);
       const bot = Math.min(H - 1, end + 2);
       for (let x = x0; x < x1; x++) {
-        const above = ink(x, top - 3) || ink(x - 1, top - 3) || ink(x + 1, top - 3);
-        const below = ink(x, bot + 3) || ink(x - 1, bot + 3) || ink(x + 1, bot + 3);
-        if (above || below) continue;
+        // Keep the rule only where a pen stroke truly crosses it (ink above AND below, allowing
+        // a slant) or lands right on it (ink directly above or below). Everything else is rule.
+        const near = (y: number, reach: number) => {
+          for (let dx = -reach; dx <= reach; dx++) if (ink(x + dx, y)) return true;
+          return false;
+        };
+        const crosses = (near(top - 3, 3) || near(top - 5, 3)) && (near(bot + 3, 3) || near(bot + 5, 3));
+        const touches = near(top - 1, 0) || near(bot + 1, 0);
+        if (crosses || touches) continue;
         for (let yy = top; yy <= bot; yy++) alpha[yy * W + x] = 0;
       }
       y = end;
