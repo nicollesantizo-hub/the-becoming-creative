@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { STUDIO_PHASES } from "@/lib/studio-phases";
 import { Logo } from "@/components/logo";
 import { InstallBanner } from "@/components/install-banner";
@@ -55,18 +56,77 @@ export default function ResourcesPage() {
           >
             For photographers and graphic designers, with tools for every kind of creative on the way.
           </p>
+
+          {/* Two paths */}
+          <div className="grid sm:grid-cols-2 gap-4 mt-12">
+            <a
+              href="#photography"
+              className="group flex flex-col justify-between gap-10 p-8 min-h-[220px] transition-transform hover:-translate-y-1"
+              style={{ backgroundColor: "var(--sand)" }}
+            >
+              <span className="text-xs uppercase tracking-widest opacity-40" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}>
+                For photographers
+              </span>
+              <span className="flex flex-col gap-2">
+                <span className="text-4xl font-light italic" style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}>
+                  Photography
+                </span>
+                <span className="text-sm opacity-60" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}>
+                  Price, propose, contract, plan and deliver.
+                </span>
+              </span>
+              <span className="text-xs uppercase tracking-widest" style={{ color: "var(--clay)", fontFamily: "var(--font-body)" }}>
+                See the tools <span className="inline-block transition-transform group-hover:translate-y-0.5">↓</span>
+              </span>
+            </a>
+            <a
+              href="#graphic-design"
+              className="group flex flex-col justify-between gap-10 p-8 min-h-[220px] transition-transform hover:-translate-y-1"
+              style={{ backgroundColor: "var(--charcoal)" }}
+            >
+              <span className="text-xs uppercase tracking-widest opacity-40" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+                For graphic designers
+              </span>
+              <span className="flex flex-col gap-2">
+                <span className="text-4xl font-light italic" style={{ color: "var(--cream)", fontFamily: "var(--font-heading)" }}>
+                  Graphic Design
+                </span>
+                <span className="text-sm opacity-60" style={{ color: "var(--cream)", fontFamily: "var(--font-body)", fontWeight: 300 }}>
+                  See your art on the product and lay out your shop.
+                </span>
+              </span>
+              <span className="text-xs uppercase tracking-widest opacity-80" style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}>
+                See the tools <span className="inline-block transition-transform group-hover:translate-y-0.5">↓</span>
+              </span>
+            </a>
+          </div>
         </div>
       </section>
 
       {/* Tools */}
-      <section className="py-20 px-8" style={{ backgroundColor: "var(--sand)" }}>
+      <section id="photography" className="py-24 px-8 scroll-mt-4" style={{ backgroundColor: "var(--sand)" }}>
         <div className="max-w-4xl mx-auto">
-          <p
-            className="text-xs uppercase tracking-widest opacity-30 mb-8"
-            style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
-          >
-            Photography
-          </p>
+          <div className="mb-12 max-w-2xl">
+            <span
+              className="text-xs uppercase tracking-widest opacity-40 mb-4 block"
+              style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+            >
+              For photographers
+            </span>
+            <h2
+              className="text-5xl md:text-6xl font-light italic leading-tight mb-4"
+              style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}
+            >
+              Photography
+            </h2>
+            <p
+              className="text-base leading-relaxed opacity-60"
+              style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
+            >
+              Everything for the business behind the camera: pricing, proposals, contracts,
+              planning and delivery.
+            </p>
+          </div>
           <div className="grid md:grid-cols-2 gap-6">
             {/* The Studio — the client workflow */}
             <div className="md:col-span-2 flex flex-col gap-8 p-8 md:p-10" style={{ backgroundColor: "var(--charcoal)" }}>
@@ -310,20 +370,43 @@ export default function ResourcesPage() {
       </section>
 
       {/* Graphic design */}
-      <section className="py-20 px-8" style={{ backgroundColor: "var(--cream)" }}>
+      <section id="graphic-design" className="py-24 px-8 scroll-mt-4" style={{ backgroundColor: "var(--charcoal)" }}>
         <div className="max-w-4xl mx-auto">
-          <p
-            className="text-xs uppercase tracking-widest opacity-30 mb-8"
-            style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
-          >
-            Graphic Design
-          </p>
-          <div className="grid md:grid-cols-2 gap-6">
-            {/* Mockup Studio */}
-            <div
-              className="md:col-span-2 grid md:grid-cols-2 gap-8 p-8 md:p-10 border"
-              style={{ borderColor: "var(--border)", backgroundColor: "white" }}
+          <div className="mb-12 max-w-2xl">
+            <span
+              className="text-xs uppercase tracking-widest opacity-40 mb-4 block"
+              style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}
             >
+              For graphic designers
+            </span>
+            <h2
+              className="text-5xl md:text-6xl font-light italic leading-tight mb-4"
+              style={{ color: "var(--cream)", fontFamily: "var(--font-heading)" }}
+            >
+              Graphic Design
+            </h2>
+            <p
+              className="text-base leading-relaxed opacity-60"
+              style={{ color: "var(--cream)", fontFamily: "var(--font-body)", fontWeight: 300 }}
+            >
+              For the designers and illustrators turning their art into things people wear and carry.
+              See it on the product first, then put it in your shop with confidence.
+            </p>
+          </div>
+
+          {/* Mockup Studio */}
+          <div className="flex flex-col overflow-hidden" style={{ backgroundColor: "white" }}>
+            <Link href="/resources/mockups" className="block" style={{ backgroundColor: "#e9e7e3" }}>
+              <Image
+                src="/images/mockup-studio-preview.jpg"
+                alt="A black tee, a sage hoodie and a navy tote, each printed with the same sunset design in the Mockup Studio"
+                width={1500}
+                height={619}
+                className="w-full h-auto block"
+                sizes="(min-width: 896px) 896px, 100vw"
+              />
+            </Link>
+            <div className="grid md:grid-cols-2 gap-8 p-8 md:p-10">
               <div className="flex flex-col gap-6">
                 <div>
                   <span
@@ -332,12 +415,12 @@ export default function ResourcesPage() {
                   >
                     Free Tool
                   </span>
-                  <h2
+                  <h3
                     className="text-3xl md:text-4xl font-light italic mb-3"
                     style={{ color: "var(--charcoal)", fontFamily: "var(--font-heading)" }}
                   >
                     Mockup Studio
-                  </h2>
+                  </h3>
                   <p
                     className="text-sm leading-relaxed opacity-50"
                     style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", fontWeight: 300 }}
@@ -352,7 +435,7 @@ export default function ResourcesPage() {
                     href="/resources/mockups"
                     className="px-6 py-3 text-sm uppercase tracking-widest whitespace-nowrap transition-opacity hover:opacity-80"
                     style={{
-                      backgroundColor: "var(--charcoal)",
+                      backgroundColor: "var(--clay)",
                       color: "var(--cream)",
                       fontFamily: "var(--font-body)",
                       letterSpacing: "0.15em",
@@ -371,8 +454,8 @@ export default function ResourcesPage() {
               <ul className="flex flex-col gap-2 md:pt-8">
                 {[
                   "Tees, long sleeves, hoodies, tanks, totes, backpacks, socks, boxers",
-                  "16 blank colors, front and back",
-                  "Drag to place, resize and tilt your art",
+                  "16 blank colors, front and back, with a flip to see both",
+                  "Drag to place, resize, tilt, and move the print area",
                   "Use your own blank photos for real product shots",
                   "Listing and shop preview side by side",
                   "Export product images ready for your shop",
@@ -388,6 +471,34 @@ export default function ResourcesPage() {
                 ))}
               </ul>
             </div>
+          </div>
+
+          {/* More coming */}
+          <div
+            className="mt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 p-8 border"
+            style={{ borderColor: "rgba(255,255,255,0.2)", borderStyle: "dashed" }}
+          >
+            <div>
+              <span
+                className="text-xs uppercase tracking-widest opacity-40 mb-2 block"
+                style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}
+              >
+                Coming soon
+              </span>
+              <p
+                className="text-base font-light italic"
+                style={{ color: "var(--cream)", fontFamily: "var(--font-heading)" }}
+              >
+                More tools for designers on the way.
+              </p>
+            </div>
+            <Link
+              href="/#join"
+              className="text-xs uppercase tracking-widest opacity-60 hover:opacity-100 transition-opacity shrink-0"
+              style={{ color: "var(--cream)", fontFamily: "var(--font-body)" }}
+            >
+              Join the waitlist →
+            </Link>
           </div>
         </div>
       </section>
