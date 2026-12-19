@@ -29,3 +29,25 @@ export function safeLink(url?: string | null) {
     return null;
   }
 }
+
+// Finds the bits of payment instructions a client needs to copy (a phone number,
+// an email, a @handle) so they can be shown as copyable chips instead of plain text.
+const HANDLE_RE = /(\(?\b\d{3}\)?[\s.-]?\d{3}[\s.-]?\d{4}\b|[\w.+-]+@[\w-]+\.[\w.]+|(?<![\w.])@[\w.-]{2,})/g;
+
+export type InstructionPart = { text: string; copy?: string };
+
+export function splitPayHandles(text: string): InstructionPart[] {
+  const parts: InstructionPart[] = [];
+  let last = 0;
+  for (const m of text.matchAll(HANDLE_RE)) {
+    const i = m.index ?? 0;
+    if (i > last) parts.push({ text: text.slice(last, i) });
+    const raw = m[0];
+    // Phone numbers copy as bare digits, which every bank app accepts.
+    const copy = /^\(?\d/.test(raw) ? raw.replace(/\D/g, "") : raw;
+    parts.push({ text: raw, copy });
+    last = i + raw.length;
+  }
+  if (last < text.length) parts.push({ text: text.slice(last) });
+  return parts;
+}

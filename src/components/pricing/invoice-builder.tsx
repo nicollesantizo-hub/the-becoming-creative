@@ -262,6 +262,30 @@ export function InvoiceBuilder({ savedInvoices, savedSeries, userId, isPro, used
     setSending(false);
   }
 
+  const [reminding, setReminding] = useState<string | null>(null);
+  const [remindedNote, setRemindedNote] = useState<string | null>(null);
+
+  async function sendReminder(inv: Invoice) {
+    const email = inv.client_email?.trim();
+    if (!email) { alert("This invoice has no client email."); return; }
+    const open = invoices.filter((i) => i.status === "sent" && i.client_email?.trim().toLowerCase() === email.toLowerCase());
+    const who = inv.client_business || inv.client_name || email;
+    if (!confirm(`Send ${who} a reminder for ${open.length === 1 ? "1 open invoice" : `${open.length} open invoices`}? It goes out as one email to ${email}.`)) return;
+    setReminding(inv.id ?? null);
+    try {
+      const res = await fetch("/api/email/reminder", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ clientEmail: email }),
+      });
+      if (!res.ok) throw new Error();
+      setRemindedNote(`Reminder sent to ${who}.`);
+    } catch {
+      setRemindedNote("That reminder didn't go through. Try again in a moment.");
+    }
+    setReminding(null);
+  }
+
   async function markPaid(inv: Invoice) {
     const supabase = createClient();
     await supabase.from("invoices").update({ status: "paid" }).eq("id", inv.id!);
@@ -642,6 +666,11 @@ export function InvoiceBuilder({ savedInvoices, savedSeries, userId, isPro, used
           >
             Invoices
           </p>
+          {remindedNote && (
+            <p className="text-xs" style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)", opacity: 0.6 }}>
+              {remindedNote}
+            </p>
+          )}
           {invoices.map((inv) => {
             const lineTotal = (inv.line_items ?? []).reduce((s, i) => s + (Number(i.amount) || 0), 0);
             const dueFmt = inv.due_date
@@ -732,6 +761,16 @@ export function InvoiceBuilder({ savedInvoices, savedSeries, userId, isPro, used
                     >
                       PDF
                     </a>
+                    {inv.status === "sent" && (
+                      <button
+                        onClick={() => sendReminder(inv)}
+                        disabled={reminding === inv.id}
+                        className="text-xs uppercase tracking-wider opacity-30 hover:opacity-70 transition-opacity disabled:opacity-20"
+                        style={{ color: "var(--charcoal)", fontFamily: "var(--font-body)" }}
+                      >
+                        {reminding === inv.id ? "Sending…" : "Remind"}
+                      </button>
+                    )}
                     {inv.status !== "paid" && (
                       <button
                         onClick={() => markPaid(inv)}
