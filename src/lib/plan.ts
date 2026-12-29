@@ -11,6 +11,10 @@ export const FREE_MONTHLY_LIMITS = {
 // Enforced in the database too (supabase-client-guides.sql).
 export const FREE_GUIDE_LIMIT = 2;
 
+// Questionnaires on the free plan: total saved (each link can collect any number of answers).
+// Enforced in the database too (supabase-questionnaires.sql).
+export const FREE_QUESTIONNAIRE_LIMIT = 2;
+
 // Planner lists on the free plan (bookings, galleries in editing, content plans, inspo boards):
 // this many of each at a time. Enforced in the database too (supabase-plan-limits.sql).
 export const FREE_PLANNER_LIMIT = 3;
@@ -50,4 +54,5 @@ export const PRO_FEATURES = [
   "Every guide look: Sage, Blush and Moody",
   "Customize guides: your own photos, brand color, type style, section order and unlimited sections",
   "Keep as many Post Maker posts as you like, and save your own post templates",
+  "Unlimited questionnaires, saved as your own templates, with your logo",
 ];

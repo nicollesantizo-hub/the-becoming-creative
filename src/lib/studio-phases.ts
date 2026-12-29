@@ -20,6 +20,7 @@ export const STUDIO_PHASES: StudioPhase[] = [
     tools: [
       { href: "/studio/calculator", label: "Calculator", blurb: "Price from your real costs, so you know your minimum." },
       { href: "/studio/sessions", label: "Sessions", blurb: "Your packages, priced and ready to propose." },
+      { href: "/studio/questionnaires", label: "Questionnaires", blurb: "Inquiry questions for every kind of session, answered online." },
       { href: "/studio/quotes", label: "Proposals", blurb: "Editorial proposals clients accept online, with add-ons." },
       { href: "/studio/contracts", label: "Contracts", blurb: "Starter terms, signed right in the browser." },
       { href: "/studio/deposits", label: "Deposits", blurb: "The deposit that holds their date, sent and tracked." },
